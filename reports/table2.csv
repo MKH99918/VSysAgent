@@ -1,0 +1,13 @@
+model,dataset,N,direct,adaptive,direct_pct,adaptive_pct,gain_pp
+deepseek-chat,classeval,100,47,68,47.00,68.00,21.00
+deepseek-chat,classevaltdd,100,53,71,53.00,71.00,18.00
+deepseek-chat,classevalpro,300,180,269,60.00,89.67,29.67
+deepseek-chat,macro,,,,53.33,76.22,22.89
+qwen3.8-flash,classeval,100,43,71,43.00,71.00,28.00
+qwen3.8-flash,classevaltdd,100,43,72,43.00,72.00,29.00
+qwen3.8-flash,classevalpro,300,155,271,51.67,90.33,38.67
+qwen3.8-flash,macro,,,,45.89,77.78,31.89
+kimi-k2.5,classeval,100,39,71,39.00,71.00,32.00
+kimi-k2.5,classevaltdd,100,44,72,44.00,72.00,28.00
+kimi-k2.5,classevalpro,300,166,260,55.33,86.67,31.33
+kimi-k2.5,macro,,,,46.11,76.56,30.44

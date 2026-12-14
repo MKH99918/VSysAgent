@@ -1,0 +1,537 @@
+{
+  "inputs": {
+    "classeval": {
+      "path": "data_classeval_repo/data/ClassEval_data.json",
+      "sha256": "50a1ac0e4d0c238573c10c0ab11feae00b14a80ae9e4c9cc28148707ecf0b6a2",
+      "runner": "run_classeval.py"
+    },
+    "classevaltdd": {
+      "path": "classetdd_src/ClassEval-TDD.json",
+      "sha256": "cdceb5991d71c369c7d91b433f49c027feead807ae066f002024f1d49c7d6669",
+      "runner": "run_classeval_tdd.py"
+    },
+    "classevalpro": {
+      "path": "classevalpro_src/ClassEval-Pro-main/data.json",
+      "sha256": "f6bcb748819f6f2e39f3d6635c76a8310f5cbee55f08154f9dd726522decb2e3",
+      "runner": "run_classeval_pro.py"
+    }
+  },
+  "runs": [
+    {
+      "id": "api-classeval-no_sysml",
+      "dataset": "classeval",
+      "model": "deepseek-chat",
+      "mode": "no_sysml",
+      "table": 2,
+      "source": "data/classeval/classeval_no_sysml_api.csv",
+      "sha256": "584b7387583e03946c9634f3df5d7eac8be0940208c229175e45e728f0d51379",
+      "args": [
+        "run_classeval.py",
+        "--model",
+        "deepseek-chat",
+        "--ablation",
+        "no_sysml",
+        "--tag",
+        "api"
+      ]
+    },
+    {
+      "id": "api-classeval-adaptive",
+      "dataset": "classeval",
+      "model": "deepseek-chat",
+      "mode": "adaptive",
+      "table": 2,
+      "source": "data/classeval/classeval_adaptive_api.csv",
+      "sha256": "5b2f85f0614abe0784a02d6c796354545d1f9c8fd3b5395968e56ce08eeac7d1",
+      "args": [
+        "run_classeval.py",
+        "--model",
+        "deepseek-chat",
+        "--ablation",
+        "adaptive",
+        "--tag",
+        "api"
+      ]
+    },
+    {
+      "id": "api-classevaltdd-no_sysml",
+      "dataset": "classevaltdd",
+      "model": "deepseek-chat",
+      "mode": "no_sysml",
+      "table": 2,
+      "source": "data/classevaltdd/classevaltdd_no_sysml_api.csv",
+      "sha256": "853fd29497a4b0bb30465d8be16d0269da3e358d33ecaadaa4962e597a2ae8c0",
+      "args": [
+        "run_classeval_tdd.py",
+        "--model",
+        "deepseek-chat",
+        "--ablation",
+        "no_sysml",
+        "--tag",
+        "api"
+      ]
+    },
+    {
+      "id": "api-classevaltdd-adaptive",
+      "dataset": "classevaltdd",
+      "model": "deepseek-chat",
+      "mode": "adaptive",
+      "table": 2,
+      "source": "data/classevaltdd/classevaltdd_adaptive_api.csv",
+      "sha256": "c38455f1b4609b7d3df7261101dad9f281cc5109f9ec2d50d63979162968915c",
+      "args": [
+        "run_classeval_tdd.py",
+        "--model",
+        "deepseek-chat",
+        "--ablation",
+        "adaptive",
+        "--tag",
+        "api"
+      ]
+    },
+    {
+      "id": "api-classevalpro-no_sysml",
+      "dataset": "classevalpro",
+      "model": "deepseek-chat",
+      "mode": "no_sysml",
+      "table": 2,
+      "source": "data/classevalpro/classevalpro_no_sysml_api.csv",
+      "sha256": "ca52f7e3ce471c1a1e18a4e4efe78f05c42e07563fece85dd8c152497c98fccc",
+      "args": [
+        "run_classeval_pro.py",
+        "--model",
+        "deepseek-chat",
+        "--ablation",
+        "no_sysml",
+        "--tag",
+        "api"
+      ]
+    },
+    {
+      "id": "api-classevalpro-adaptive",
+      "dataset": "classevalpro",
+      "model": "deepseek-chat",
+      "mode": "adaptive",
+      "table": 2,
+      "source": "data/classevalpro/classevalpro_adaptive_api.csv",
+      "sha256": "3e77fc9f64748a71920d667c8d9c20bc0acf4b37eeb216855b009aea311de9d7",
+      "args": [
+        "run_classeval_pro.py",
+        "--model",
+        "deepseek-chat",
+        "--ablation",
+        "adaptive",
+        "--tag",
+        "api"
+      ]
+    },
+    {
+      "id": "qwen38-classeval-no_sysml",
+      "dataset": "classeval",
+      "model": "qwen3.8-flash",
+      "mode": "no_sysml",
+      "table": 2,
+      "source": "data/classeval/classeval_no_sysml_qwen38.csv",
+      "sha256": "6b291b2459964cbf2c93a1982978fcdb267c909545f22acd3d2af8b0f9685185",
+      "args": [
+        "run_classeval.py",
+        "--model",
+        "qwen3.8-flash",
+        "--ablation",
+        "no_sysml",
+        "--tag",
+        "qwen38"
+      ]
+    },
+    {
+      "id": "qwen38-classeval-adaptive",
+      "dataset": "classeval",
+      "model": "qwen3.8-flash",
+      "mode": "adaptive",
+      "table": 2,
+      "source": "data/classeval/classeval_adaptive_qwen38.csv",
+      "sha256": "fcda94339a5dde11a3ca7a52d4661e5f3e9259e6085676c291ed4ce8565651bf",
+      "args": [
+        "run_classeval.py",
+        "--model",
+        "qwen3.8-flash",
+        "--ablation",
+        "adaptive",
+        "--tag",
+        "qwen38"
+      ]
+    },
+    {
+      "id": "qwen38-classeval-cot",
+      "dataset": "classeval",
+      "model": "qwen3.8-flash",
+      "mode": "cot",
+      "table": 3,
+      "source": "data/classeval/classeval_cot_q38base.csv",
+      "sha256": "b5056a31d210d94f1a69f0ffef6d7299e3fd61089009aa2b2674473276c84a06",
+      "args": [
+        "run_classeval_baselines.py",
+        "--model",
+        "qwen3.8-flash",
+        "--method",
+        "cot",
+        "--tag",
+        "q38base"
+      ]
+    },
+    {
+      "id": "qwen38-classeval-selfplan",
+      "dataset": "classeval",
+      "model": "qwen3.8-flash",
+      "mode": "selfplan",
+      "table": 3,
+      "source": "data/classeval/classeval_selfplan_q38base.csv",
+      "sha256": "048c8214c61c96d55870d4dce83602e9bba4cd6dd40b798ab0fed1a4847c9958",
+      "args": [
+        "run_classeval_baselines.py",
+        "--model",
+        "qwen3.8-flash",
+        "--method",
+        "selfplan",
+        "--tag",
+        "q38base"
+      ]
+    },
+    {
+      "id": "qwen38-classeval-reflexion",
+      "dataset": "classeval",
+      "model": "qwen3.8-flash",
+      "mode": "reflexion",
+      "table": 3,
+      "source": "data/classeval/classeval_reflexion_q38base.csv",
+      "sha256": "3a800122f00b26de7c897d894a10ad1b7e75d2b909167c5d805d1a71b575693b",
+      "args": [
+        "run_classeval_baselines.py",
+        "--model",
+        "qwen3.8-flash",
+        "--method",
+        "reflexion",
+        "--tag",
+        "q38base"
+      ]
+    },
+    {
+      "id": "qwen38-classeval-no_diagram",
+      "dataset": "classeval",
+      "model": "qwen3.8-flash",
+      "mode": "no_diagram",
+      "table": 5,
+      "source": "data/classeval/classeval_no_diagram_abl.csv",
+      "sha256": "417f48f0ffc1a68dc7dce20fe110bb3cdcde235e5db5432b719b9b08f29ab0a9",
+      "args": [
+        "run_ablation.py",
+        "--model",
+        "qwen3.8-flash",
+        "--variant",
+        "no_diagram",
+        "--tag",
+        "abl"
+      ]
+    },
+    {
+      "id": "qwen38-classeval-no_feedback",
+      "dataset": "classeval",
+      "model": "qwen3.8-flash",
+      "mode": "no_feedback",
+      "table": 5,
+      "source": "data/classeval/classeval_no_feedback_abl.csv",
+      "sha256": "7fcee72a3823eeb66f69ac649bfd0b2166c70cf7a1f0d6b601ffc3674dae5082",
+      "args": [
+        "run_classeval.py",
+        "--model",
+        "qwen3.8-flash",
+        "--ablation",
+        "no_feedback",
+        "--tag",
+        "abl"
+      ]
+    },
+    {
+      "id": "qwen38-classeval-single_agent",
+      "dataset": "classeval",
+      "model": "qwen3.8-flash",
+      "mode": "single_agent",
+      "table": 5,
+      "source": "data/classeval/classeval_single_agent_abl.csv",
+      "sha256": "b24d2e25f3a47a8043d158dbf27ada06e5c7b6c44026e1cf41abfe7a7b23bdd3",
+      "args": [
+        "run_ablation.py",
+        "--model",
+        "qwen3.8-flash",
+        "--variant",
+        "single_agent",
+        "--tag",
+        "abl"
+      ]
+    },
+    {
+      "id": "qwen38-classevaltdd-no_sysml",
+      "dataset": "classevaltdd",
+      "model": "qwen3.8-flash",
+      "mode": "no_sysml",
+      "table": 2,
+      "source": "data/classevaltdd/classevaltdd_no_sysml_qwen38.csv",
+      "sha256": "2c76c5433bc728eaa57e71ffa3c0468f9a978987adb28c93280d8a8687143e65",
+      "args": [
+        "run_classeval_tdd.py",
+        "--model",
+        "qwen3.8-flash",
+        "--ablation",
+        "no_sysml",
+        "--tag",
+        "qwen38"
+      ]
+    },
+    {
+      "id": "qwen38-classevaltdd-adaptive",
+      "dataset": "classevaltdd",
+      "model": "qwen3.8-flash",
+      "mode": "adaptive",
+      "table": 2,
+      "source": "data/classevaltdd/classevaltdd_adaptive_qwen38.csv",
+      "sha256": "02289c4da728e1361182f6a1ff13ef3220f2fd5e9c0e4e6ffdb90c77a32f32f4",
+      "args": [
+        "run_classeval_tdd.py",
+        "--model",
+        "qwen3.8-flash",
+        "--ablation",
+        "adaptive",
+        "--tag",
+        "qwen38"
+      ]
+    },
+    {
+      "id": "qwen38-classevalpro-no_sysml",
+      "dataset": "classevalpro",
+      "model": "qwen3.8-flash",
+      "mode": "no_sysml",
+      "table": 2,
+      "source": "data/classevalpro/classevalpro_no_sysml_qwen38.csv",
+      "sha256": "bce8f262929798fb12a75cf64148ddfc8567dbce10e321e2309a8acde3bacb4c",
+      "args": [
+        "run_classeval_pro.py",
+        "--model",
+        "qwen3.8-flash",
+        "--ablation",
+        "no_sysml",
+        "--tag",
+        "qwen38"
+      ]
+    },
+    {
+      "id": "qwen38-classevalpro-adaptive",
+      "dataset": "classevalpro",
+      "model": "qwen3.8-flash",
+      "mode": "adaptive",
+      "table": 2,
+      "source": "data/classevalpro/classevalpro_adaptive_qwen38.csv",
+      "sha256": "7a0f97163bf92336d55e021368d525befacf6346a196d97007af5768e8e04184",
+      "args": [
+        "run_classeval_pro.py",
+        "--model",
+        "qwen3.8-flash",
+        "--ablation",
+        "adaptive",
+        "--tag",
+        "qwen38"
+      ]
+    },
+    {
+      "id": "kimi25-classeval-no_sysml",
+      "dataset": "classeval",
+      "model": "kimi-k2.5",
+      "mode": "no_sysml",
+      "table": 2,
+      "source": "data/classeval/classeval_no_sysml_kimi25.csv",
+      "sha256": "6736ee19c6197e43f35ce9ecaa582cd06487cbac2544f818a1ae9533741a131f",
+      "args": [
+        "run_classeval.py",
+        "--model",
+        "kimi-k2.5",
+        "--ablation",
+        "no_sysml",
+        "--tag",
+        "kimi25"
+      ]
+    },
+    {
+      "id": "kimi25-classeval-adaptive",
+      "dataset": "classeval",
+      "model": "kimi-k2.5",
+      "mode": "adaptive",
+      "table": 2,
+      "source": "data/classeval/classeval_adaptive_kimi25.csv",
+      "sha256": "c7ddd0ba2aeb6a62dd4b2d6acac6caba1dd1398c95834b6e7f5c5bb15dae07d8",
+      "args": [
+        "run_classeval.py",
+        "--model",
+        "kimi-k2.5",
+        "--ablation",
+        "adaptive",
+        "--tag",
+        "kimi25"
+      ]
+    },
+    {
+      "id": "kimi25-classevaltdd-no_sysml",
+      "dataset": "classevaltdd",
+      "model": "kimi-k2.5",
+      "mode": "no_sysml",
+      "table": 2,
+      "source": "data/classevaltdd/classevaltdd_no_sysml_kimi25.csv",
+      "sha256": "2d38bfecbfd6c355171cd5de682de6d64acf9761eab9f141b62425332de191ca",
+      "args": [
+        "run_classeval_tdd.py",
+        "--model",
+        "kimi-k2.5",
+        "--ablation",
+        "no_sysml",
+        "--tag",
+        "kimi25"
+      ]
+    },
+    {
+      "id": "kimi25-classevaltdd-adaptive",
+      "dataset": "classevaltdd",
+      "model": "kimi-k2.5",
+      "mode": "adaptive",
+      "table": 2,
+      "source": "data/classevaltdd/classevaltdd_adaptive_kimi25.csv",
+      "sha256": "551af28a493503458bb1ae2784f3a03dd2dea92a7283aae2f7036f990f22d2f4",
+      "args": [
+        "run_classeval_tdd.py",
+        "--model",
+        "kimi-k2.5",
+        "--ablation",
+        "adaptive",
+        "--tag",
+        "kimi25"
+      ]
+    },
+    {
+      "id": "kimi25-classevalpro-no_sysml",
+      "dataset": "classevalpro",
+      "model": "kimi-k2.5",
+      "mode": "no_sysml",
+      "table": 2,
+      "source": "data/classevalpro/classevalpro_no_sysml_kimi25.csv",
+      "sha256": "31f0c0d4beb7f1f3c7a45e03bd8828d646217878020aa4f77bcb9325acb46d74",
+      "args": [
+        "run_classeval_pro.py",
+        "--model",
+        "kimi-k2.5",
+        "--ablation",
+        "no_sysml",
+        "--tag",
+        "kimi25"
+      ]
+    },
+    {
+      "id": "kimi25-classevalpro-adaptive",
+      "dataset": "classevalpro",
+      "model": "kimi-k2.5",
+      "mode": "adaptive",
+      "table": 2,
+      "source": "data/classevalpro/classevalpro_adaptive_kimi25.csv",
+      "sha256": "8c37ad72cf7b8d39290fa5c6a3558b40d46b04c5cc904ebdf225107622095b1a",
+      "args": [
+        "run_classeval_pro.py",
+        "--model",
+        "kimi-k2.5",
+        "--ablation",
+        "adaptive",
+        "--tag",
+        "kimi25"
+      ]
+    },
+    {
+      "id": "local-classeval-no_sysml",
+      "dataset": "classeval",
+      "model": "qwen2.5-coder:7b",
+      "mode": "no_sysml",
+      "table": 4,
+      "source": "data/local7b_20261212/classeval_no_sysml.csv",
+      "sha256": "96df8a3d1e0750c47a924726cc4040cb0b8b27d4011a7956c0f48039c2ced78d",
+      "args": [
+        "run_local.py",
+        "classeval",
+        "no_sysml"
+      ]
+    },
+    {
+      "id": "local-classeval-adaptive",
+      "dataset": "classeval",
+      "model": "qwen2.5-coder:7b",
+      "mode": "adaptive",
+      "table": 4,
+      "source": "data/local7b_20261212/classeval_adaptive.csv",
+      "sha256": "0a38ef11abfc9496b47e1b718293e8029b67b601850c65d6c814291152ce30a1",
+      "args": [
+        "run_local.py",
+        "classeval",
+        "adaptive"
+      ]
+    },
+    {
+      "id": "local-classevaltdd-no_sysml",
+      "dataset": "classevaltdd",
+      "model": "qwen2.5-coder:7b",
+      "mode": "no_sysml",
+      "table": 4,
+      "source": "data/local7b_20261212/classevaltdd_no_sysml_scored.csv",
+      "sha256": "a84999cc01c983e50dbe20fb0694ae258bb5690da9fa985b2b358bf0e1ef5b78",
+      "args": [
+        "run_local.py",
+        "classevaltdd",
+        "no_sysml"
+      ]
+    },
+    {
+      "id": "local-classevaltdd-adaptive",
+      "dataset": "classevaltdd",
+      "model": "qwen2.5-coder:7b",
+      "mode": "adaptive",
+      "table": 4,
+      "source": "data/local7b_20261212/classevaltdd_adaptive_scored.csv",
+      "sha256": "4ecab8e7478879cc8b5c1ebcedd7ffcec78a7c8558b17a6b4b87914e01a1ed30",
+      "args": [
+        "run_local.py",
+        "classevaltdd",
+        "adaptive"
+      ]
+    },
+    {
+      "id": "local-classevalpro-no_sysml",
+      "dataset": "classevalpro",
+      "model": "qwen2.5-coder:7b",
+      "mode": "no_sysml",
+      "table": 4,
+      "source": "data/local7b_20261212/classevalpro_no_sysml.csv",
+      "sha256": "532a1faa8ee041d5a95e180ee0c76e7565f72cbf22bfea552219321c43abc06e",
+      "args": [
+        "run_local.py",
+        "classevalpro",
+        "no_sysml"
+      ]
+    },
+    {
+      "id": "local-classevalpro-adaptive",
+      "dataset": "classevalpro",
+      "model": "qwen2.5-coder:7b",
+      "mode": "adaptive",
+      "table": 4,
+      "source": "data/local7b_20261212/classevalpro_adaptive.csv",
+      "sha256": "d53069a9a792557b3220b023cdbb50c7c4881ed13fdd9d37bb46b11db4a31ee7",
+      "args": [
+        "run_local.py",
+        "classevalpro",
+        "adaptive"
+      ]
+    }
+  ]
+}

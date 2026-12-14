@@ -1,0 +1,5 @@
+model,dataset,N,direct,adaptive,direct_pct,adaptive_pct,gain_pp
+qwen2.5-coder:7b,classeval,100,31,41,31.00,41.00,10.00
+qwen2.5-coder:7b,classevaltdd,100,32,38,32.00,38.00,6.00
+qwen2.5-coder:7b,classevalpro,300,67,106,22.33,35.33,13.00
+qwen2.5-coder:7b,macro,,,,28.44,38.11,9.67

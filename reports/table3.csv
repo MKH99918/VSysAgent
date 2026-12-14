@@ -1,0 +1,6 @@
+mode,N,passed,pass_pct,delta_vs_full_pp
+no_sysml,100,43,43.00,-28
+cot,100,40,40.00,-31
+selfplan,100,40,40.00,-31
+reflexion,100,65,65.00,-6
+adaptive,100,71,71.00,0

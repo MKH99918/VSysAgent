@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "Please cite this replication package and the accompanying VSysAgent manuscript."
+type: software
+title: "VSysAgent: An Adaptive Multi-Agent Framework for Class-Level Code Generation with V-Model-Guided Design and Iterative Repair"
+authors:
+  - family-names: Hu
+    given-names: Baokun
+  - family-names: Mao
+    given-names: Kehao
+  - family-names: Lin
+    given-names: Ruixing
+  - family-names: Lu
+    given-names: Guanyu
+  - family-names: Li
+    given-names: Zewen
+

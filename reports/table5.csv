@@ -1,0 +1,5 @@
+mode,N,passed,pass_pct,delta_vs_full_pp
+adaptive,100,71,71.00,0
+no_feedback,100,39,39.00,-32
+single_agent,100,67,67.00,-4
+no_diagram,100,69,69.00,-2

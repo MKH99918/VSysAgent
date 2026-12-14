@@ -1,0 +1,2 @@
+# Offline table reproduction uses only the Python standard library.
+openai==3.28.0
