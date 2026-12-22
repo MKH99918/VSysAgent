@@ -1,0 +1,3 @@
+run,n,passed,pass_pct,delta_pass_pp,total_tokens,avg_tokens,token_saved_pct,prompt_tokens,completion_tokens,model_tokens,avg_rounds
+classevaltdd_no_sysml_deepseekv41,100,54,54.0,0.0,109940,1099.4,0.0,72036,37904,0,1.0
+classevaltdd_cascaded_deepseekv41,100,64,64.0,10.0,113679,1136.8,-3.4,78168,35511,1463,1.34

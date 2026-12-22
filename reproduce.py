@@ -1,4 +1,4 @@
-"""Recompute Tables 2-5 from paired outcomes. No network or third-party modules."""
+"""Recompute archived results for JSS Tables 3, 4, 5 and 7 from paired outcomes. No network or third-party modules."""
 import csv
 import json
 import math

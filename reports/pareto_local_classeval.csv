@@ -1,0 +1,5 @@
+run,n,passed,pass_pct,delta_pass_pp,total_tokens,avg_tokens,token_saved_pct,prompt_tokens,completion_tokens,model_tokens,avg_rounds
+classeval_no_sysml,100,32,32.0,0.0,107723,1077.2,0.0,66442,41281,0,1.0
+classeval_cascaded_v1,100,37,37.0,5.0,99970,999.7,7.2,70814,29156,0,1.26
+classeval_cascaded_v2,100,38,38.0,6.0,108691,1086.9,-0.9,78070,30621,3149,1.36
+classeval_cascaded,100,39,39.0,7.0,107262,1072.6,0.43,76760,30502,3370,1.33

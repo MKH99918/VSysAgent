@@ -1,0 +1,7 @@
+# Optional dependencies for the Streamlit visualization UI (app.py).
+# Offline table reproduction uses only the Python standard library.
+# Tested with: streamlit==1.68.0, pandas==3.1.2, matplotlib==3.11.2
+-r requirements.txt
+streamlit>=1.30
+pandas>=2.0
+matplotlib>=3.7

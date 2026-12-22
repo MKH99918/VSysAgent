@@ -1,5 +1,8 @@
 import sys,os,json,csv,time,tempfile
 from pathlib import Path
+# Local inference has no use for cloud credentials.
+for name in ("VSYS_API_KEY", "VSYS_BASE_URL", "OPENAI_API_KEY"):
+    os.environ.pop(name, None)
 out=Path('runs/local').resolve()
 out.mkdir(parents=True,exist_ok=True)
 os.environ['PYTHONIOENCODING']='utf-8'
@@ -12,6 +15,7 @@ csv.field_size_limit(20000000)
 prefix=ds+'_'+mode
 
 r.CSV_DIR=str(out)
+# Ollama accepts a non-secret SDK placeholder on loopback.
 r.get_client=lambda cfg:OpenAI(http_client=DefaultHttpxClient(trust_env=False),base_url='http://127.0.0.1:11434/v1',api_key='ollama',timeout=300,max_retries=2)
 save=r.save_csv
 def atomic(problems,path):
@@ -22,6 +26,7 @@ def log(**data):
     with open(out/(prefix+'.jsonl'),'a',encoding='utf8') as f:
         print(json.dumps(dict(time=time.time(),**data),ensure_ascii=False),file=f)
 gen=r.generate_completion
+tid=''
 def call(client,p,*args,**kwargs):
     global tid
     tid=p['task_id']
@@ -31,7 +36,7 @@ def call(client,p,*args,**kwargs):
         if len(p['token_usage'])>n:
             log(seconds=time.time()-start,task=tid,response=str(res),usage=p['token_usage'][-1])
             return res
-        log(task=tid,api_error=str(res));time.sleep(3)
+        log(task=tid,api_error="missing usage");time.sleep(3)
     raise RuntimeError(tid+' missing usage')
 gf.generate_completion=r.generate_completion=call
 test=r.run_unittest

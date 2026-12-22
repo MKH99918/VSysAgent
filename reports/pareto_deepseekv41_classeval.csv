@@ -1,0 +1,3 @@
+run,n,passed,pass_pct,delta_pass_pp,total_tokens,avg_tokens,token_saved_pct,prompt_tokens,completion_tokens,model_tokens,avg_rounds
+classeval_no_sysml_deepseekv41,100,52,52.0,0.0,107621,1076.2,0.0,65552,42069,0,1.0
+classeval_cascaded_deepseekv41,100,59,59.0,7.0,111267,1112.7,-3.39,74689,36578,1765,1.49

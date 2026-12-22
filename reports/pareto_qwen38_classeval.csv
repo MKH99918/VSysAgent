@@ -1,0 +1,3 @@
+run,n,passed,pass_pct,delta_pass_pp,total_tokens,avg_tokens,token_saved_pct,prompt_tokens,completion_tokens,model_tokens,avg_rounds
+classeval_no_sysml_qwen38,100,44,44.0,0.0,170597,1706.0,0.0,71137,99460,0,1.0
+classeval_cascaded_qwen38,100,51,51.0,7.0,126356,1263.6,25.93,80166,46190,2621,1.45

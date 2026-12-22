@@ -1,0 +1,5 @@
+dataset,N,direct_pass,direct_pct,direct_tokens,cascaded_pass,cascaded_pct,gain_pp,cascaded_tokens,token_saved_pct,cascaded_prompt_tokens,cascaded_completion_tokens,cascaded_model_tokens,avg_rounds,escalations,mcnemar_p
+ClassEval,100,32,32.0,107723,39,39.0,7.0,107262,0.43,76760,30502,3370,1.33,9,0.06543
+ClassEval-TDD,100,32,32.0,109859,38,38.0,6.0,113191,-3.03,78331,34860,1619,1.29,5,0.070312
+ClassEval-Pro,300,67,22.33,659365,80,26.67,4.33,616238,6.54,404032,212206,9140,1.48,28,0.053252
+Macro/Total (500),500,131,28.78,876947,157,34.56,5.78,836691,4.59,559123,277568,14129,1.41,42,

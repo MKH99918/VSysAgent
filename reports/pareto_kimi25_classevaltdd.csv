@@ -1,0 +1,3 @@
+run,n,passed,pass_pct,delta_pass_pp,total_tokens,avg_tokens,token_saved_pct,prompt_tokens,completion_tokens,model_tokens,avg_rounds
+classevaltdd_no_sysml_kimi25,100,45,45.0,0.0,156196,1562.0,0.0,71669,84527,0,1.0
+classevaltdd_cascaded_kimi25,100,57,57.0,12.0,117348,1173.5,24.87,79074,38274,2157,1.42

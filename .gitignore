@@ -16,4 +16,23 @@ classevalpro_src/
 *.jsonl
 *.zip
 cookies.json
-
+# Local credentials and unpublished inputs
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.token
+*.secret
+*.env
+*.env.*
+.netrc
+_netrc
+secrets/
+secrets.*
+credentials*
+*service-account*.json
+*.local.*
+*.tmp
+paper_jss/
+.agents/

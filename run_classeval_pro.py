@@ -12,6 +12,7 @@ import json
 import os
 import re
 import subprocess
+from execution_env import test_process_env
 import sys
 import tempfile
 
@@ -22,6 +23,7 @@ from generate_feedback import (
     generate_state_machine_diagram,
     apply_adaptive_routing,
 )
+from cascaded_engine import solve_task_cascaded
 
 DATA_PATH = "classevalpro_src/ClassEval-Pro-main/data.json"
 CSV_DIR = "runs/classevalpro"
@@ -64,7 +66,7 @@ def run_unittest(class_code, test_code, timeout=60):
         f.write(src)
     try:
         p = subprocess.run([sys.executable, "-u", path],
-                           capture_output=True, text=True, timeout=timeout)
+                           capture_output=True, text=True, timeout=timeout, cwd=workdir, env=test_process_env(workdir), encoding="utf-8", errors="replace")
         out = (p.stdout or "") + (p.stderr or "")
         return ("passed" if p.returncode == 0 else "failed"), out
     except subprocess.TimeoutExpired:
@@ -74,6 +76,9 @@ def run_unittest(class_code, test_code, timeout=60):
 def save_csv(problems, path):
     fields = ["task_id", "prompt", "test", "class_name", "entry_point",
               "sysml_activity", "state_machine", "passed", "route",
+              "prompt_tokens", "completion_tokens", "total_tokens",
+              "model_tokens", "code_tokens", "rounds", "pass_round",
+              "escalated", "diagrams_generated", "latency_s",
               "completion", "token_usage", "error_additional_text"]
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8", newline="") as f:
@@ -81,7 +86,22 @@ def save_csv(problems, path):
         w.writeheader()
         for r in problems.values():
             rr = dict(r)
-            rr["token_usage"] = json.dumps(rr.get("token_usage", []))
+            tu = rr.get("token_usage", [])
+            if isinstance(tu, str):
+                try:
+                    tu = json.loads(tu)
+                except Exception:
+                    tu = []
+            if "total_tokens" not in rr or rr.get("total_tokens") in (None, ""):
+                rr["prompt_tokens"] = sum(int(e.get("prompt_tokens", 0)) for e in tu)
+                rr["completion_tokens"] = sum(int(e.get("completion_tokens", 0)) for e in tu)
+                rr["total_tokens"] = sum(int(e.get("total_tokens", 0)) for e in tu)
+                rr["model_tokens"] = sum(
+                    int(e.get("total_tokens", 0)) for e in tu
+                    if e.get("phase") in ("generate_sysml_activity", "generate_state_machine")
+                )
+                rr["code_tokens"] = rr["total_tokens"] - rr["model_tokens"]
+            rr["token_usage"] = json.dumps(tu)
             w.writerow(rr)
 
 
@@ -89,7 +109,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--model", default="qwen2.5-coder:7b")
     parser.add_argument("--ablation", default="no_sysml",
-                        choices=["full", "no_sysml", "adaptive"])
+                        choices=["full", "no_sysml", "adaptive", "cascaded"])
     parser.add_argument("--samples", type=int, default=0)
     parser.add_argument("--seed", type=int, default=None,
                         help="fixed random seed for reproducible subset sampling")
@@ -124,6 +144,13 @@ def main():
                     problems[tid]["sysml_activity"] = r["sysml_activity"]
                 if r.get("state_machine") and r["state_machine"] not in ("", "None"):
                     problems[tid]["state_machine"] = r["state_machine"]
+                for k in ("route", "prompt_tokens", "completion_tokens", "total_tokens",
+                          "model_tokens", "code_tokens", "rounds", "pass_round",
+                          "escalated", "diagrams_generated", "latency_s"):
+                    if r.get(k) not in (None, ""):
+                        problems[tid][k] = r[k]
+                if r.get("token_usage"):
+                    problems[tid]["token_usage"] = r["token_usage"]
     else:
         problems = load_problems()
 
@@ -139,6 +166,27 @@ def main():
         with open(subset_file, "w", encoding="utf-8") as fh:
             fh.write("\n".join(keys))
         print(f"[subset] using {len(keys)} tasks (seed={args.seed}); list saved to {subset_file}")
+
+    if mode == "cascaded":
+        print("\n=== Cascaded Pareto-Optimal VSysAgent (ClassEval-Pro) ===")
+        for idx, (tid, p) in enumerate(problems.items(), 1):
+            if p["passed"] == "True" or p.get("total_tokens"):
+                continue
+            solve_task_cascaded(client, p, model_name, config, run_unittest)
+            print(
+                f"[cascaded] ({idx}/{len(problems)}) {tid}: "
+                f"{'PASSED' if p['passed'] == 'True' else 'FAILED'} | "
+                f"route={p.get('route')} rounds={p.get('rounds')} "
+                f"tokens={p.get('total_tokens')} (model={p.get('model_tokens')}) "
+                f"time={p.get('latency_s')}s",
+                flush=True,
+            )
+            save_csv(problems, csv_path)
+        n_pass = sum(1 for p in problems.values() if p["passed"] == "True")
+        tot_tok = sum(int(p.get("total_tokens") or 0) for p in problems.values())
+        print(f"\nClassEval-Pro (cascaded): {n_pass}/{len(problems)} = {100.0*n_pass/len(problems):.2f}% | total_tokens={tot_tok}")
+        save_csv(problems, csv_path)
+        return
 
     if mode == "adaptive":
         apply_adaptive_routing(problems, config)

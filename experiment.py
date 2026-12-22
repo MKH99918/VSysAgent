@@ -30,7 +30,7 @@ if args.check:
         validate(dataset)
 elif not args.run:
     for k, r in runs.items():
-        print(k, r['model'], 'Table', r['table'])
+        print(k, r['model'], 'JSS Table', {2:3, 3:4, 4:5, 5:7}[r['table']])
 else:
     r = runs[args.run]
     cmd = [sys.executable,'-X','utf8',*r['args']]

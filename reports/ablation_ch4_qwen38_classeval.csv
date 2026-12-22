@@ -1,0 +1,9 @@
+variant,N,passed,pass_pct,prompt_tokens,completion_tokens,total_tokens,model_tokens,avg_rounds,delta_pass_vs_direct_pp,token_saved_vs_direct_pct,delta_tokens_vs_full_pct,pass_per_100k_tok,est_rmb
+Direct (no_sysml),100,44,44.0,71137,99460,170597,0,1.0,0.0,0.0,35.01,25.79,0.325
+Cascaded (Full),100,51,51.0,80166,46190,126356,2621,1.45,7.0,25.93,0.0,40.36,0.189
+w/o Dynamic SysML (R1-R2),100,51,51.0,78257,45478,123735,0,1.4,7.0,27.47,-2.07,41.22,0.185
+w/o Gate 2 Early-Stop,100,52,52.0,90789,52156,142945,2160,1.72,8.0,16.21,13.13,36.38,0.213
+w/o Method-Level AST,100,54,54.0,103632,61579,165211,0,1.35,10.0,3.16,30.75,32.69,0.249
+w/o Compaction,100,55,55.0,91123,114084,205207,683,1.5,11.0,-20.29,62.4,26.8,0.381
+Tier-2 w/o SysML,100,54,54.0,92718,50765,143483,0,1.47,10.0,15.89,13.55,37.64,0.211
+Tier-2 Full (Dynamic SysML),100,55,55.0,107989,54441,162430,10309,1.52,11.0,4.79,28.55,33.86,0.233

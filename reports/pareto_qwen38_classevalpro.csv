@@ -1,0 +1,3 @@
+run,n,passed,pass_pct,delta_pass_pp,total_tokens,avg_tokens,token_saved_pct,prompt_tokens,completion_tokens,model_tokens,avg_rounds
+classevalpro_no_sysml_qwen38,300,157,52.33,0.0,856300,2854.3,0.0,472358,383942,0,1.0
+classevalpro_cascaded_qwen38,300,187,62.33,10.0,774026,2580.1,9.61,445243,328783,7722,1.59

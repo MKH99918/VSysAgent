@@ -5,6 +5,7 @@ import os
 import re
 from typing import List, Optional, Tuple
 from openai import OpenAI
+from urllib.parse import urlsplit
 
 
 class CompletionResult(str):
@@ -28,7 +29,15 @@ def get_config(config_path: str = None) -> configparser.ConfigParser:
 def get_client(config: configparser.ConfigParser) -> OpenAI:
     """Read the endpoint and credential from the process environment."""
     base_url = os.environ["VSYS_BASE_URL"]
-    api_key = os.environ["VSYS_API_KEY"]
+    endpoint = urlsplit(base_url)
+    local = endpoint.hostname in {"localhost", "127.0.0.1", "::1"}
+    if (not endpoint.hostname or endpoint.username is not None or endpoint.query
+            or endpoint.fragment or "\\" in base_url or any(c.isspace() for c in base_url)
+            or not (endpoint.scheme == "https" or (local and endpoint.scheme == "http"))):
+        raise ValueError("Use an HTTPS endpoint without credentials, query or fragment (HTTP only on loopback).")
+    api_key = os.environ["VSYS_API_KEY"].strip()
+    if not api_key:
+        raise ValueError("VSYS_API_KEY must be set in the inference environment.")
     # Force gzip: the installed httpx2 brotli decoder is incompatible with
     # the Brotli package (process() takes no keyword arguments).
     return OpenAI(base_url=base_url, api_key=api_key,
@@ -85,10 +94,10 @@ def generate_one_completion(
     """Generate a single completion from the LLM."""
     resolved_model = model_name
     max_tokens = max_tokens_override or get_phase_max_tokens(config, generate_type)
-    # Qwen3.8 on Bailian defaults to thinking mode; disable it for the fast,
-    # non-reasoning comparison (extra_body is ignored by other endpoints).
+    # Qwen3.8, Kimi, and DeepSeek-V4 on Bailian default to thinking mode; disable it
+    # for the fast, non-reasoning comparison (extra_body is ignored by other endpoints).
     extra_body = ({"enable_thinking": False}
-                  if ("qwen3.8" in resolved_model or "kimi" in resolved_model)
+                  if ("qwen3.8" in resolved_model or "kimi" in resolved_model or "deepseek-v4" in resolved_model)
                   else None)
     try:
         completion = client.chat.completions.create(
@@ -100,26 +109,19 @@ def generate_one_completion(
             extra_body=extra_body,
         )
         if not completion.choices:
-            print("[API DEBUG] completion has NO choices")
-            print(f"[API DEBUG] raw completion: {str(completion)[:2000]}")
+            print("Model returned no choices.")
             return CompletionResult("", completion.usage, None)
         choice = completion.choices[0]
-        message = choice.message
-        content = message.content
-        if not content:
-            print("[API DEBUG] message.content is EMPTY")
-            try:
-                print(f"[API DEBUG] finish_reason: {choice.finish_reason}")
-                print(f"[API DEBUG] role: {message.role}")
-                print(f"[API DEBUG] message: {str(message)[:300]}")
-                print(f"[API DEBUG] usage: {completion.usage.model_dump() if completion.usage and hasattr(completion.usage, 'model_dump') else completion.usage}")
-            except Exception as e:
-                print(f"[API DEBUG] failed to dump: {e}")
-            print(f"[API DEBUG] raw completion: {str(completion)[:500]}")
-        return CompletionResult(content or "", completion.usage, choice.finish_reason)
-    except Exception as e:
-        print(f"Error generating completion: {e}")
-        return CompletionResult(f"Error generating completion: {e}", None, None)
+        content = choice.message.content or ""
+        # Do not persist an echoed credential in results or subsequent prompts.
+        key = os.environ.get("VSYS_API_KEY", "").strip()
+        if key and key in content:
+            content = content.replace(key, "[REDACTED]")
+        return CompletionResult(content, completion.usage, choice.finish_reason)
+    except Exception as exc:
+        # Provider errors can quote authorization headers or request bodies.
+        print("Model request failed:", type(exc).__name__)
+        return CompletionResult("Error generating completion", None, None)
 
 
 def generate_completion(
@@ -196,7 +198,7 @@ def generate_completion(
             }
             problem["token_usage"].append(entry)
         except Exception as e:
-            print(f"[API DEBUG] failed to record usage: {e}")
+            print("Could not record usage:", type(e).__name__)
     return result
 
 
