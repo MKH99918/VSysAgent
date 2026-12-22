@@ -2,7 +2,7 @@
 
 Research software and experimental data for a manuscript prepared for the *Journal of Systems and Software* (JSS).
 
-Baokun Hu, Kehao Mao, Ruixing Lin, Dibin Zhou, Zhihua Zhou, Guanyu Lu and Zewen Li<br>
+Baokun Hu, Kehao Mao, Ruixing Lin, Dibin Zhou, Zhihua Li, Guanyu Lu and Zewen Li<br>
 School of Information Science and Technology, Hangzhou Normal University, China<br>
 Correspondence: Baokun Hu (Bourne@hznu.edu.cn)
 
