@@ -1,0 +1,6 @@
+tag,group,N,public_passed,private_passed,private_pct,repair_success_on_A_fail,regression_on_A_pass,pub_pass_priv_fail,total_tokens,tokens_per_private_pass,avg_repair_rounds,fallbacks,truncations
+qwen38,A,100,53,47,47.0,0/53,0/47,13,112426,2392.0,0.0,0,0
+qwen38,B,100,74,56,56.0,9/53,0/47,19,234502,4187.5,0.74,0,0
+qwen38,D,100,70,54,54.0,7/53,0/47,20,188778,3495.9,0.8,20,13
+qwen38,E,100,72,53,53.0,7/53,1/47,20,293206,5532.2,0.7,0,0
+qwen38,F,100,68,54,54.0,7/53,0/47,18,317378,5877.4,0.57,0,0

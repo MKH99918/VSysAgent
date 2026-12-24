@@ -1,7 +1,7 @@
 cff-version: 1.2.0
-message: "Please cite this replication package and the accompanying VSysAgent manuscript."
+message: "Please cite this replication package and the accompanying IST manuscript."
 type: software
-title: "VSysAgent: Cost-Effective Adaptive Multi-Agent Class-Level Code Generation via V-Model Design and Cascaded Repair"
+title: "When Does Method-Level Repair Help? A Controlled Study of Selective Repair for LLM-Based Class Generation"
 license: MIT
 authors:
   - family-names: Hu

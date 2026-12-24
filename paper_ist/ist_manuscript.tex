@@ -1,0 +1,546 @@
+%% Elsevier CAS Double-Column LaTeX Manuscript for Information and Software Technology (IST)
+%% Note: To switch to single-column review mode, replace `cas-dc` with `cas-sc` below
+%% (and optionally add `review` in the class options).
+
+\documentclass[a4paper,fleqn]{cas-dc}
+
+\usepackage[authoryear]{natbib}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+
+%%%Author macros
+\def\tsc#1{\csdef{#1}{\textsc{\lowercase{#1}}\xspace}}
+\tsc{WGM}
+\tsc{QE}
+%%%
+\emergencystretch=1.5em
+\setlength{\textfloatsep}{7pt plus 2pt minus 2pt}
+\setlength{\dbltextfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\intextsep}{6pt plus 2pt minus 2pt}
+
+\begin{document}
+\let\WriteBookmarks\relax
+\def\floatpagepagefraction{1}
+\def\textpagefraction{.001}
+
+% Short title and authors for running headers
+\shorttitle{When Does Method-Level Repair Help in LLM Class Generation?}
+\shortauthors{B. Hu et~al.}
+
+% Main title
+\title[mode = title]{When Does Method-Level Repair Help? A Controlled Study of Selective Repair for LLM-Based Class Generation}
+
+% Authors and CRediT roles
+\author[1]{Baokun Hu}
+\cormark[1]
+\ead{Bourne@hznu.edu.cn}
+\credit{Conceptualization, Supervision, Project administration, Writing -- review \& editing}
+
+\author[1]{Kehao Mao}
+\credit{Conceptualization, Methodology, Software, Validation, Writing -- original draft}
+
+\author[1]{Ruixing Lin}
+\credit{Investigation, Data curation, Formal analysis}
+
+\author[1]{Dibin Zhou}
+\credit{Supervision, Resources, Writing -- review \& editing}
+
+\author[1]{Zhihua Li}
+\credit{Supervision, Writing -- review \& editing}
+
+\author[1]{Guanyu Lu}
+\credit{Investigation, Writing -- review \& editing}
+
+\author[1]{Zewen Li}
+\credit{Software, Validation, Visualization}
+
+\affiliation[1]{organization={School of Information Science and Technology, Hangzhou Normal University},
+                addressline={No. 2318 Yuhangtang Road},
+                city={Hangzhou},
+                postcode={311121},
+                state={Zhejiang},
+                country={China}}
+
+\cortext[1]{Corresponding author}
+
+% ============================================================
+% Structured Abstract (IST mandatory 5 headings, <=300 words)
+% ============================================================
+\begin{abstract}
+\noindent\textbf{Context:} When a generated class fails unit tests, a developer can ask a language model to revise the entire class or patch a single localized method. These choices differ in token cost and in handling defects spanning multiple interacting methods.\\
+\noindent\textbf{Objectives:} We examine how a method-first selective repair strategy affects token use, regression risk, and held-out class correctness compared with whole-class revision, and whether upfront behavioral representations improve repair under a shared soft budget.\\
+\noindent\textbf{Methods:} We evaluate all 100 ClassEval-TDD classes with local Qwen2.5-Coder-7B and cloud Qwen3.8-Flash. Starting from identical SHA-256-verified drafts (A), strategies repair strictly on public tests for up to two rounds under a 3,600-token pre-call threshold: whole-class revision (B), method-first AST splicing with fixed fallback when $>2$ methods fail or parsing fails (D), natural-language plans (E), and state-write-aware dual SysML diagrams (F). Frozen candidates are scored once on private tests, complemented by 2,000 paired cascaded workflow runs across four models and three benchmarks.\\
+\noindent\textbf{Results:} Method-first repair (D) cut total tokens by 24.45\% (39.35\% in repair) on Qwen2.5-Coder-7B and 19.50\% (37.46\% in repair) on Qwen3.8-Flash versus B. On local 7B, 40 classes passed private tests under D versus 35 under B (5 wins, 0 losses, exact two-sided McNemar $p=0.0625$). On cloud Qwen3.8-Flash, 54 and 56 passed, respectively (2 wins, 4 losses, $p=0.6875$). Neither B nor D caused observed private regressions relative to A. On single-method failures, D matched B on cloud (8/21) at 49.0\% lower repair cost. Upfront plans (E) and dual SysML (F) added tokens without improving over D.\\
+\noindent\textbf{Conclusion:} Method-first AST repair consistently reduces token consumption across both models; paired correctness differences remain uncertain and depend on failure scope and model behavior.
+\end{abstract}
+
+% ============================================================
+% Highlights (IST/Elsevier requirement: 3-5 bullets, max 85 chars each)
+% ============================================================
+\begin{highlights}
+\item Paired study compares method-first AST repair vs whole-class revision on classes.
+\item Repair uses only public tests; frozen candidates are scored once on private tests.
+\item On local 7B, method-first passes 40 vs 35/100 (5W/0L) with 24.5\% fewer tokens.
+\item On cloud Qwen3.8, method-first saves 19.5\% total tokens (37.5\% repair; 54 vs 56).
+\item Upfront text plans and dual SysML add token cost without improving over direct D.
+\end{highlights}
+
+% ============================================================
+% Keywords
+% ============================================================
+\begin{keywords}
+Class-level code generation \sep Selective program repair \sep Abstract syntax tree splicing \sep Controlled empirical study \sep Held-out test evaluation \sep Large language models
+\end{keywords}
+
+\maketitle
+
+% ============================================================
+\section{Introduction}\label{sec:intro}
+% ============================================================
+
+Large language models (LLMs) have advanced from synthesizing standalone functions~\citep{human,mbpp} to generating complete object-oriented classes~\citep{ce,tdd,pro}. Unlike function-level tasks, class-level synthesis couples multiple methods through shared instance attributes, initialization contracts, and sequential invocation protocols. A single defect in one method---such as a miscalculated boundary condition or an incorrect attribute update---causes the entire class to fail its test suite.
+
+When an initial class implementation fails unit tests, execution-guided repair loops such as Self-Debugging and Reflexion feed error logs back to the LLM to revise the program~\citep{debug,reflex}. However, standard iterative pipelines regenerate the \emph{entire class} on every failed round and append verbose raw tracebacks across iterations. This uniform whole-class strategy creates two practical software engineering problems: (1)~it multiplies expensive completion tokens several-fold even when only a single method is defective, and (2)~rewriting already-correct methods risks introducing new regressions, especially on smaller locally deployed models with tighter reasoning capacity.
+
+Conversely, restricting repair strictly to a single method is not universally optimal: when defects span multiple interacting methods or corrupt shared \texttt{self.*} invariants, isolated single-method edits can stall. Furthermore, prior multi-agent studies often conflate multiple variables---changing first-attempt prompts, token budgets, and test-access permissions simultaneously, or repairing on the same test suite used for final scoring---making it difficult to determine \emph{whether} and \emph{when} localized method-level repair genuinely outperforms whole-class revision on unseen tests.
+
+In this paper, we investigate how repair scope and target selection affect held-out correctness, token consumption, and regression risk in LLM-based class generation. We design a two-stage selective repair workflow combining lossless specification normalization, structured traceback compression, AST method dependency analysis, surgical method-level AST splicing with fixed-rule whole-class fallback, and a monotonic guard that rejects observed public-test regressions. Crucially, we evaluate this workflow through a controlled held-out study on all 100 classes of ClassEval-TDD across both a locally hosted 7B model (Qwen2.5-Coder-7B) and a cloud model (Qwen3.8-Flash): all repair strategies start from identical SHA-256-verified initial drafts, observe only public tests during repair, and are scored once on unseen private method and class test suites. We also evaluate whether upfront explicit representations---equal-length natural-language plans versus state-write-aware dual SysML diagrams---improve repair under matched budgets, and complement the controlled study with a 2,000-task cross-model cascaded evaluation spanning four models and three public benchmarks.
+
+Our work makes two focused contributions:
+\begin{enumerate}[(1)]
+\item \textbf{Selective repair pipeline with AST splicing and monotonic guard.} We formalize a budget-guided repair pipeline combining cleaned traceback localization, AST call and shared-attribute dependency graphs, surgical single-method AST splicing, fixed-rule whole-class fallback, and monotonic rejection of observed public-test regressions.
+\item \textbf{Paired held-out empirical study and boundary analysis.} Under strict public-repair / private-scoring isolation from identical frozen drafts across local 7B and cloud LLMs, we compare method-first AST repair against whole-class revision and upfront text/SysML representations, stratify outcomes by failing-method scope (1, 2, $\ge$3, and unmapped failures), measure offline call-graph target divergence, and evaluate workflow-level cost--accuracy trade-offs across 2,000 paired runs.
+\end{enumerate}
+
+% ============================================================
+\section{Related Work}\label{sec:related}
+% ============================================================
+
+\subsection{Class-Level Code Generation and Test Isolation}\label{sec:rw_class}
+
+Function-level benchmarks such as HumanEval and MBPP verify isolated input--output specifications~\citep{human,mbpp}, with subsequent work showing that strengthened test suites and explicit contracts expose latent edge-case and precondition defects~\citep{plus,contract}. Class-level benchmarks extend synthesis to stateful multi-method structures: \citet{ce} introduced ClassEval and compared holistic whole-class generation against incremental prompting; \citet{pro} introduced 300 cross-domain classes in ClassEval-Pro; and \citet{alshboul2025synthesis} examined natural-language synthesis across complexity tiers.
+
+Most closely related to our benchmark setting, \citet{tdd} proposed ClassEval-TDD, which separates public tests from held-out private method and class suites and uses method dependency graphs to schedule \emph{incremental generation order} before code exists. Our work addresses a complementary downstream stage: starting from an \emph{already-generated complete class} that fails public tests, we study how to localize failing methods and choose between method-level AST patching and whole-class revision without leaking private test outcomes.
+
+\subsection{Execution-Guided Program Repair and Multi-Agent Systems}\label{sec:rw_repair}
+
+Upfront reasoning strategies such as Chain-of-Thought and Self-Planning structure generation before execution~\citep{cot,plan}, while visual and model-driven approaches translate flowcharts or SysML behavioral views into code~\citep{flow,sysml,state,omari2026paradigm,vmodel}. Execution-driven repair methods instead ground revisions in observed failures, spanning Self-Debugging, Reflexion, automated Python repair, step-level feedback training, concrete execution validation, cascading multi-location repair, and plan--code co-evolution~\citep{debug,reflex,omari2024repair,step,solid,cascade,collab}. Multi-agent frameworks such as ChatDev, RTADev, CodeAgent, CodeSim, UniDebugger, and PairCoder further partition planning, coding, inspection, and review across specialized roles~\citep{chatdev,rtadev,agent,codesim,debugger,pair}. Unlike frameworks that regenerate full files on every round, we conduct a paired strategy comparison of \emph{method-first AST splicing} versus \emph{whole-class revision} under identical initial drafts and a shared repair budget threshold.
+
+\subsection{Adaptive and Budget-Aware Inference Allocation}\label{sec:rw_budget}
+
+Adaptive inference methods modulate compute by task difficulty, including difficulty-adaptive self-consistency~\citep{adapt}, DAST~\citep{dast}, and adaptive thinking-mode switching~\citep{switch}. In software engineering, ExploraCoder probes APIs during planning~\citep{explore}, CoCoGen refines context via compiler diagnostics~\citep{compiler}, and CodeMEM maintains AST-guided memory across repository iterations~\citep{memory}. Recently, \citet{ftdi} introduced FTDI, a budget-aware self-healing framework for LLM multi-agent code generation combining execution feedback, diagnosis, budget control, and hierarchical repair. Our study complements FTDI by providing a controlled class-level paired comparison of method-first AST splicing versus whole-class fallback, explicitly quantifying first-target ordering divergence, held-out private-test regression counts, and per-class repair token differences from identical initial implementations.
+
+% ============================================================
+\section{Motivating Example}\label{sec:motivation}
+% ============================================================
+
+\begin{figure}[pos=tbp]
+\centering
+\fbox{\parbox{0.94\linewidth}{\scriptsize\ttfamily
+\textbf{Real Case (ClassEval\_21: Classroom, Qwen3.8-Flash)}\\[2pt]
+\textbf{Public Failure (Group A, 1,111 tok):} 5/6 methods pass;\\
+\texttt{test\_check\_course\_conflict\_3}: \texttt{AssertionError: True is not false}\\[2pt]
+\textbf{Minimal Defect in \texttt{check\_course\_conflict}:}\\
+\texttt{- if start < end2 and end > start2: return False}\\
+\texttt{+ if start <= end2 and end >= start2: return False}\\[2pt]
+\textbf{Group B (Whole-Class):} Rewrites all 6 methods twice $\rightarrow$ 3,797 tok\\
+(2.17$\times$ D's total; 4.20$\times$ D's repair tokens), \textbf{FAILS} private tests.\\
+\textbf{Group D (Method-First AST):} Splices only \texttt{check\_course\_conflict}\\
+in 1 round $\rightarrow$ 1,750 tok (639 repair tok), \textbf{PASSES} private tests.
+}}
+\caption{Motivating real case from our controlled ClassEval-TDD study (\texttt{ClassEval\_21}, Qwen3.8-Flash), showing the failing public assertion, minimal 1-line boundary fix, and paired outcomes (ratio 2.17$\times$ uses Group~D as denominator).}
+\label{fig:motivating_case}
+\end{figure}
+
+Figure~\ref{fig:motivating_case} illustrates why edit granularity matters using a real task from our controlled ClassEval-TDD run (\texttt{ClassEval\_21}, \texttt{Classroom}, Qwen3.8-Flash). From the shared initial draft (Group~A, 1,111 tokens), five of six methods already work correctly; only \texttt{check\_course\_conflict} fails two public tests on an interval-boundary check. Rewriting the entire class (Group~B) consumes 3,797 total tokens across two repair rounds yet still fails held-out private tests. By contrast, local-first AST repair (Group~D) isolates \texttt{check\_course\_conflict}, supplies only its specification, minimal coupled signatures, and cleaned failure assertions, and splices the patched method into the class AST in one round---solving all held-out private tests in 1,750 tokens ($-$53.9\% cost vs.\ Group~B).
+
+The same phenomenon is even stronger on locally hosted 7B models. On \texttt{ClassEval\_54} (\texttt{MahjongConnect}, local Qwen2.5-Coder-7B), only \texttt{has\_path} fails public tests; Group~D patches \texttt{has\_path} in one round (2,332 tokens) and passes all private tests, whereas Group~B spends 5,039 tokens rewriting the entire game class twice and fails.
+
+At the same time, local patching has clear structural boundaries. Consider a conceptual stateful-buffer example: if \texttt{close()} erroneously clears \texttt{self.buffer}, the defect may surface only when \texttt{read()} tests fail. If \texttt{close()} is not among the directly failing test methods, a localizer inspecting only failing methods will not automatically target \texttt{close()}. Likewise, when multiple tightly coupled methods violate shared invariants (e.g., \texttt{ClassEval\_73}, \texttt{RPGCharacter}, Section~\ref{sec:disc_cases}), coordinated whole-class revision can outperform isolated single-method edits. Understanding these boundaries empirically is the goal of our study.
+
+% ============================================================
+\section{Methodology}\label{sec:method}
+% ============================================================
+
+\begin{figure*}[width=\textwidth,pos=tb]
+    \centering
+    \includegraphics[width=0.95\textwidth]{figs/fig1_selective_arch.pdf}
+    \caption{Two-stage selective repair and controlled held-out evaluation workflow (illustrative code excerpt adapted from \texttt{ClassEval\_21}; $B_{\mathrm{loc}}=520$ tokens; Groups~E and F are independent Study~1 arms rather than fallback steps of Group~D).}
+    \label{fig:arch}
+\end{figure*}
+
+Figure~\ref{fig:arch} summarizes our two-stage selective repair workflow. Stage~1 generates an initial class and performs budget-guided repair strictly using public test feedback; Stage~2 freezes final candidates and evaluates them once on unseen held-out private tests.
+
+\subsection{Compact First-Attempt Generation and Zero-Token Hygiene}\label{sec:tier0}
+
+Given a class specification $x$, lossless normalization $\mathrm{Norm}(x)$ removes redundant Markdown formatting and empty parameter placeholders (e.g., on ClassEval-Pro) while strictly preserving 4-space Python indentation and syntax on Python class skeletons (ClassEval and ClassEval-TDD). The first-attempt prompt instructs the model to satisfy every signature, rule, edge case, and example while omitting docstrings and comments, cutting verbose completion echoing. If the initial candidate passes all visible tests, execution terminates immediately. If it fails with a \texttt{NameError} referencing a standard-library module or \texttt{typing}/\texttt{collections} symbol (e.g., \texttt{List}, \texttt{Optional}, \texttt{math}), a deterministic AST-safe pass prepends the missing import at zero LLM token cost and re-verifies before invoking any repair call.
+
+\subsection{Structured Diagnostics and AST Dependency Graph}\label{sec:diag_graph}
+
+After a failed test run, a deterministic parser $\Psi(e,\mathcal{M})$ strips Python \texttt{unittest} harness frames, extracts per-failure test names, exact failing assertions, innermost user-code frames, and exception messages, deduplicates identical signatures, and classifies the failure into seven categories: \texttt{syntax\_import}, \texttt{missing\_method} (restricted to \texttt{AttributeError} on the target class name), \texttt{type\_attr}, \texttt{boundary}, \texttt{runtime}, \texttt{state\_cross\_method} ($\ge$2 failing methods), or \texttt{logic}.
+
+To reason about repair targets and context, we parse the current best class $y^\star$ into an AST and construct a class dependency graph $G=(V, E_c, E_s)$, where $V$ is the set of class methods, $E_c$ contains directed intra-class call edges $(u,m)$ when method $u$ invokes \texttt{self.$m$()}, and $E_s$ connects methods sharing read/write access to any instance attribute \texttt{self.*}. For the set of localized failing methods $F \subseteq V$ (mapped via traceback frames, test-name prefixes, call extraction, and token overlap), we define the callee-priority score of each candidate $m \in F$:
+\begin{equation}
+C(m) = \sum_{u \in F} \mathbf{1}\bigl[(u, m) \in E_c\bigr].
+\label{eq:callee_score}
+\end{equation}
+\textsc{SelectTarget} prioritizes a failing \texttt{\_\_init\_\_} first; among remaining candidates, it deprioritizes previously stalled methods, then ranks by descending $C(m)$ (callee before caller), descending distinct failure count, and alphabetical tie-breaking.
+
+\subsection{Repair Scope Selection, AST Splicing, and Monotonic Guard}\label{sec:scope_splice}
+
+On each repair round, the pipeline chooses between method-level AST patching and whole-class fallback under explicit rules:
+\begin{itemize}
+\item \textbf{Failure-locality screening (cascaded mode) vs.\ soft repair budget (controlled mode).} In our 2,000-run cascaded workflow mode (Study~2), Gate~2 prunes broad class-wide failures before spending repair tokens unless $\kappa=\texttt{syntax\_import}$ or $|F|\le m_{\max}$ with bounded failures ($n_{\mathrm{bad}}=1$, or $n_{\mathrm{bad}}\le b_{\max}\land p_{\mathrm{rate}}\ge 0.50$, or $|F|=1\land p_{\mathrm{rate}}\ge \rho_{\mathrm{wide}}$). In our controlled ClassEval-TDD study (Study~1), Gate~2 is disabled so all non-timeout public-failing drafts enter repair under a shared \emph{pre-call continuation threshold} $B_{\mathrm{ctrl}}=3{,}600$ tokens (max 2 repair rounds). Here $B_{\mathrm{used}}$ accumulates all repair-phase input and output tokens (including upfront representation calls in Groups~E and F) and is checked \emph{before} each repair call (Algorithm~\ref{alg:selective}, line~4); a call started below 3,600 finishes to completion, so actual repair tokens can overshoot 3,600 on the final call (exact overshoot distributions are reported in Section~\ref{sec:rq1}).
+\item \textbf{Method-level AST splicing.} When $y^\star$ parses cleanly, a target method $m^\star$ is localized (or a single required method is missing), and $|F|\le 2$, the local prompt supplies only: (1)~the untruncated specification of $m^\star$ ($\le$900 chars), (2)~minimal class context (\texttt{\_\_init\_\_} plus signatures and shared \texttt{self.*} read/write summaries of methods adjacent in $E_c \cup E_s$), (3)~current source of $m^\star$, and (4)~cleaned failures plus a sliding-window note of the last rejected attempt (window $\le 2$). The model outputs a one-sentence diagnosis and a single \texttt{def $m^\star$(...):} block (output cap $C_{\mathrm{local}}=520$ tokens), which is parsed and spliced back into the class AST while preserving all other methods, decorators, and imports untouched.
+\item \textbf{Fixed-rule whole-class fallback.} When the candidate cannot be parsed, fails to localize, or has $|F|>2$, repair falls back to compact whole-class revision ($C_{\mathrm{full}}=2{,}048$ tokens) using the same cleaned diagnostics and soft budget threshold.
+\item \textbf{Monotonic candidate acceptance (\textsc{IsProgress}).} Let $\mathcal{P}_{\mathrm{old}}$ and $\mathcal{P}_{\mathrm{new}}$ denote the sets of passing public tests before and after a repair step. A candidate $\hat{y}$ is accepted if it passes all public tests, or if $n_{\mathrm{run}}^{\mathrm{old}}=0$ and $n_{\mathrm{run}}^{\mathrm{new}}>0$ (recovering from syntax/import failure). Otherwise, acceptance \emph{first} enforces $\mathcal{P}_{\mathrm{old}}\subseteq\mathcal{P}_{\mathrm{new}}$ (rejecting any candidate that breaks a previously passing test, even if another test newly passes), and then requires strictly higher $n_{\mathrm{pass}}$, strictly lower $n_{\mathrm{bad}}$, or fewer runtime \texttt{ERROR}s at equal $n_{\mathrm{bad}}$ (converting an \texttt{ERROR} to an assertion \texttt{FAIL}).
+\end{itemize}
+
+\begin{table}[pos=tbp]
+\caption{Fixed parameters of the selective repair pipeline.}
+\label{tbl:params}
+\footnotesize\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{0.91}
+\begin{tabular*}{\tblwidth}{@{\extracolsep{\fill}}llr@{}}
+\toprule
+Parameter & Role & Value \\
+\midrule
+$R_{\mathrm{rep}}$ & Max repair rounds (controlled / cascaded) & 2 / 3 \\
+$B_{\mathrm{ctrl}}$ & Controlled pre-call budget threshold (tok.) & 3,600 \\
+$[B_{\min}, B_{\max}]$ & Cascaded per-task budget bounds (tok.) & $[450, 1150]$ \\
+$m_{\max}, b_{\max}$ & Locality limits (methods, failures) & $2,\; 3$ \\
+$\rho_{\mathrm{wide}}$ & Gate~2 1-method pass-rate threshold & 0.75 \\
+$C_{\mathrm{local}}, C_{\mathrm{full}}$ & Local / whole-class output caps (tok.) & $520,\; 2048$ \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\begin{algorithm}[tbp]
+\caption{Selective Method-First Repair with Whole-Class Fallback}
+\label{alg:selective}
+\scriptsize
+\begin{algorithmic}[1]
+\Require Frozen draft $(y^\star, d^\star)$, spec $x$, public tests $T_{\mathrm{pub}}$, threshold $B$
+\If{$d^\star.\text{passed}$ or $d^\star.\kappa=\texttt{timeout}$} \Return $y^\star$ \EndIf
+\State $B_{\mathrm{used}} \gets 0$; $S_{\mathrm{stall}} \gets \varnothing$; $\text{mem} \gets \varnothing$
+\For{$r = 1, \dots, R_{\mathrm{rep}}$}
+  \If{$B_{\mathrm{used}} \ge B$} \textbf{break} \EndIf \Comment{Pre-call soft threshold}
+  \State $\text{ast\_ok} \gets \textsc{TryParseAst}(y^\star)$
+  \If{$\text{ast\_ok}$}
+    \State Build $G=(V, E_c, E_s)$; $m^\star \gets \textsc{SelectTarget}(d^\star, G, S_{\mathrm{stall}})$ via Eq.~\eqref{eq:callee_score}
+  \Else
+    \State $m^\star \gets \varnothing$
+  \EndIf
+  \If{$\text{ast\_ok}$ and $m^\star\neq\varnothing$ and $|F|\le m_{\max}$}
+    \State Patch $\hat{m}$ ($C_{\mathrm{local}}=520$); $\hat{y}\gets\textsc{AstSplice}(y^\star,m^\star,\hat{m})$
+  \Else
+    \State Revise whole class $\hat{y}$ ($C_{\mathrm{full}}=2048$) \Comment{Fixed fallback}
+  \EndIf
+  \State Run $T_{\mathrm{pub}}$ on $\hat{y}$ to get $\hat{d}$; $B_{\mathrm{used}} \gets B_{\mathrm{used}} + \text{tok}(r)$
+  \If{$\textsc{IsProgress}(d^\star, \hat{d})$} \Comment{Requires $\mathcal{P}_{\mathrm{old}}\subseteq\mathcal{P}_{\mathrm{new}}$}
+    \State $(y^\star, d^\star) \gets (\hat{y}, \hat{d})$; $S_{\mathrm{stall}}\gets\varnothing$; \textbf{if} $d^\star.\text{passed}$ \textbf{then break}
+  \Else
+    \State Add $m^\star$ to $S_{\mathrm{stall}}$; update sliding-window $\text{mem}$
+  \EndIf
+\EndFor
+\State \Return $y^\star$ \Comment{Frozen for independent Stage-2 private scoring}
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Optional Explicit Representation Arms (Groups E and F)}\label{sec:rep_control}
+
+To test whether explicit upfront behavioral representations improve repair beyond direct execution-guided editing under the same pre-call threshold $B_{\mathrm{ctrl}}$, we evaluate two independent representation arms starting from the identical frozen Group~A draft:
+\begin{itemize}
+\item \textbf{Group~E (Natural-Language Plan):} Generates a 10--16 bullet repair plan ($\le$260 output tokens; observed mean 260.0 completion / 1,048 total representation tokens on local 7B, and 259.4 / 1,095 on cloud Qwen3.8-Flash) summarizing control flow, edge cases, and shared \texttt{self.*} invariants, followed by coordinated class repair under $B_{\mathrm{ctrl}}$.
+\item \textbf{Group~F (State-Write-Aware Dual SysML):} Identifies failing methods $F$ together with upstream methods writing \texttt{self.*} attributes read by $F$ (via $E_s$), generates a SysML State Machine and a SysML Activity diagram ($\le$220 output tokens each; observed combined mean 236.2 completion / 1,683 total representation tokens locally, and 357.3 / 1,894 in the cloud due to two separate prompt calls), extracts bracketed \texttt{[guard]} conditions, and injects both views into coordinated repair under $B_{\mathrm{ctrl}}$.
+\end{itemize}
+
+% ============================================================
+\section{Experimental Setup}\label{sec:setup}
+% ============================================================
+
+\subsection{Research Questions}\label{sec:rqs}
+
+\noindent\textbf{RQ1 (Controlled repair scope and target ordering):} \emph{Starting from identical initial drafts under strict public-repair / private-scoring isolation, how does local-first AST repair (D) compare with whole-class repair (B) in held-out correctness, token cost, and private-test regression rate, and how often does call-graph ordering $C(m)$ change the target method?}
+
+\noindent\textbf{RQ2 (Controlled explicit representations):} \emph{Under identical drafts, public feedback, and repair budgets, do upfront natural-language plans (E) or state-write-aware dual SysML diagrams (F) improve held-out private-test outcomes over direct repair?}
+
+\noindent\textbf{RQ3 (Workflow-level cost--accuracy evaluation):} \emph{How does selective cascaded repair perform in workflow-level pass rate and token consumption across four LLMs over 2,000 paired runs on ClassEval, ClassEval-TDD, and ClassEval-Pro?}
+
+\noindent\textbf{RQ4 (Strategy trade-offs and background baselines):} \emph{How do specification compaction, Gate~2 pruning, AST splicing, and Tier-2 escalation trade off accuracy against token cost on ClassEval?}
+
+\subsection{Study Protocols, Models, and Metrics}\label{sec:protocols}
+
+We evaluate 500 Python class tasks across three public benchmarks: \textbf{ClassEval} (100 classes)~\citep{ce}, \textbf{ClassEval-TDD} (100 classes with separate public and private suites, constructed as a cleaned derivative of ClassEval rather than an independent task source)~\citep{tdd}, and \textbf{ClassEval-Pro} (300 Markdown-specified standard-library classes averaging 5,890 chars)~\citep{pro}. All executions run in isolated temporary directories (\texttt{cwd=workdir}) with a 60s timeout and greedy decoding ($\text{temperature}=0$, $\text{top-}p=0.95$, \texttt{enable\_thinking=False} on Bailian cloud endpoints). Runs were executed in December 2026 using local Ollama \texttt{qwen2.5-coder:7b} (Q4\_K\_M quantization on an RTX~4070~SUPER) and Alibaba Bailian cloud endpoints (\texttt{qwen3.8-flash}, \texttt{deepseek-v4.1-flash}, \texttt{kimi-k2.5}).
+
+\begin{itemize}
+\item \textbf{Study 1 (Controlled Held-Out Study on ClassEval-TDD, $N=100 \times 2$ models):} Evaluated on local \texttt{qwen2.5-coder:7b} and cloud \texttt{qwen3.8-flash}. Stage~1 physically excludes private tests, generates one shared Compact R1 draft per class (\textbf{Group~A}, SHA-256 verified across all groups), runs an offline zero-cost diagnostic comparing \textbf{Rule~C} (local-first without $C(m)$) vs.\ \textbf{Rule~D} (with $C(m)$), and executes repair arms \textbf{B} (whole-class), \textbf{D} (method-first AST with fixed fallback), \textbf{E} (natural-language plan), and \textbf{F} (state-write-aware dual SysML) under identical pre-call threshold $B_{\mathrm{ctrl}}=3{,}600$ and max 2 repair rounds. Stage~2 (\texttt{score\_controlled\_tdd.py}) scores frozen candidates once on unseen private method + class tests. The primary paired comparison is \textbf{D vs.\ B}; comparisons involving E, F, and stratified subgroups are exploratory.
+\item \textbf{Study 2 (Workflow-Level Evaluation, 2,000 paired runs):} Paired \texttt{Direct} (single-pass original prompt) vs.\ \texttt{Cascaded} across 500 tasks $\times$ 4 models. Test access is disclosed per setting: local Qwen2.5-Coder-7B on ClassEval-TDD enforces strict public-repair / private-scoring isolation, whereas the remaining 11 model--benchmark settings reuse the same test suite for repair and scoring (reflecting TDD feedback rather than unseen-test generalization).
+\item \textbf{Study 3 (Strategy Trade-Offs on ClassEval, Qwen3.8-Flash, $N=100$):} Evaluates removing compaction (which also restores the 6,144 output cap), disabling Gate~2, replacing AST splicing with whole-class repair, a post-hoc R1--R2 truncation estimate, and decoupled Tier-2 escalation ($B_{\mathrm{esc}}=1{,}600$). Single-pass CoT~\citep{cot}, Self-Planning~\citep{plan}, and 6-round Reflexion~\citep{reflex} from an archived snapshot (Direct 43/100) are noted strictly as background context.
+\end{itemize}
+
+We distinguish \textbf{First-Attempt Pass Rate} (Round~1 without repair) from \textbf{Final Class Pass Rate} (final frozen candidate). In Study~1, we additionally report \textbf{Repair-Phase Token Savings} ($1 - (D-A)/(B-A)$, isolating incremental repair overhead from the shared draft), \textbf{Private Regressions} relative to A, tokens per privately passed class, exact two-sided McNemar $p$-values, and 10,000-resample \textbf{percentile paired bootstrap} 95\% confidence intervals over the $N=100$ classes (per-class resampling unit).
+
+% ============================================================
+\section{Results and Analysis}\label{sec:results}
+% ============================================================
+
+\subsection{RQ1: Controlled Held-Out Study (Method-Level vs.\ Whole-Class)}\label{sec:rq1}
+
+\begin{table*}[width=\textwidth,pos=tb]
+\caption{Study 1: Held-out private-test outcomes from identical frozen Group~A drafts on ClassEval-TDD ($N=100$ per model).}
+\label{tbl:controlled_tdd}
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{0.91}
+\resizebox{\tblwidth}{!}{%
+\begin{tabular}{@{}llcccccccc@{}}
+\toprule
+\textbf{Model} & \textbf{Group (Strategy)} & \textbf{Priv.\ Pass} & \textbf{Pub.\ Pass} & \textbf{Fix (A-Fail)} & \textbf{Priv.\ Reg.} & \textbf{Total Tok.} & \textbf{Tok./Pass} & \textbf{Avg Rep.\ Rnd.} & \textbf{Fallbacks} \\
+\midrule
+\multirow{5}{*}{\shortstack[l]{Qwen2.5-Coder-7B\\(Local, Ollama)}}
+  & A: Shared Draft (Compact R1) & 31/100 (31.0\%) & 38 & 0/69 & 0/31 & 95,026  & 3,065.4 & 0.00 & 0 \\
+  & B: Whole-Class Repair        & 35/100 (35.0\%) & 43 & 4/69 & 0/31 & 250,992 & 7,171.2 & 1.15 & 0 \\
+  & \textbf{D: Local-First AST}  & \textbf{40/100 (40.0\%)} & \textbf{45} & \textbf{9/69} & \textbf{0/31} & \textbf{189,617} & \textbf{4,740.4} & 1.14 & 35 \\
+  & E: Natural-Language Plan       & 35/100 (35.0\%) & 42 & 5/69 & 1/31 & 342,944 & 9,798.4 & 1.15 & 0 \\
+  & F: State-Aware Dual SysML    & 34/100 (34.0\%) & 42 & 3/69 & 0/31 & 351,732 & 10,345.1 & 0.97 & 0 \\
+\midrule
+\multirow{5}{*}{\shortstack[l]{Qwen3.8-Flash\\(Cloud)}}
+  & A: Shared Draft (Compact R1) & 47/100 (47.0\%) & 53 & 0/53 & 0/47 & 112,426 & 2,392.0 & 0.00 & 0 \\
+  & B: Whole-Class Repair        & 56/100 (56.0\%) & 74 & 9/53 & 0/47 & 234,502 & 4,187.5 & 0.74 & 0 \\
+  & \textbf{D: Local-First AST}  & \textbf{54/100 (54.0\%)} & 70 & 7/53 & \textbf{0/47} & \textbf{188,778} & \textbf{3,495.9} & 0.80 & 20 \\
+  & E: Natural-Language Plan       & 53/100 (53.0\%) & 72 & 7/53 & 1/47 & 293,206 & 5,532.2 & 0.70 & 0 \\
+  & F: State-Aware Dual SysML    & 54/100 (54.0\%) & 68 & 7/53 & 0/47 & 317,378 & 5,877.4 & 0.57 & 0 \\
+\bottomrule
+\end{tabular}}
+\par\vspace{2pt}
+{\scriptsize\noindent\parbox{\tblwidth}{All groups share identical Group~A drafts (SHA-256 verified), public-test-only repair feedback, max 2 repair rounds, and pre-call continuation threshold $B_{\mathrm{ctrl}}=3{,}600$ (total repair-phase tokens can overshoot on the final started call; see text). Total Tok.\ includes shared Group~A. Private method+class tests are scored once after freezing final code.}}
+\end{table*}
+
+\begin{table*}[width=\textwidth,pos=tb]
+\caption{Study 1: Paired held-out comparisons with 10,000-resample bootstrap 95\% CIs and exact two-sided McNemar $p$-values.}
+\label{tbl:controlled_paired}
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{0.91}
+\resizebox{\tblwidth}{!}{%
+\begin{tabular}{@{}llcccccc@{}}
+\toprule
+\textbf{Model} & \textbf{Comparison} & \textbf{Win / Loss} & \textbf{Both Pass / Fail} & \textbf{$\Delta$ Priv.\ Pass (pp)} & \textbf{95\% CI (pp)} & \textbf{McNemar $p$} & \textbf{$\Delta$ Mean Tok./Cls [95\% CI]} \\
+\midrule
+\multirow{5}{*}{Qwen2.5-Coder-7B}
+  & D vs.\ A & 9 / 0 & 31 / 60 & \textbf{+9.00} & $[+4.00, +15.00]$ & \textbf{0.0039} & $+945.9$ $[+743.4, +1165.4]$ \\
+  & B vs.\ A & 4 / 0 & 31 / 65 & +4.00          & $[+1.00, +8.00]$  & 0.1250          & $+1559.7$ $[+1282.7, +1828.7]$ \\
+  & \textbf{D vs.\ B} & \textbf{5 / 0} & 35 / 60 & \textbf{+5.00} & $[+1.00, +10.00]$ & 0.0625 & \textbf{$-$613.8} $[-773.2, -458.1]$ \\
+  & F vs.\ E & 2 / 3 & 32 / 63 & $-$1.00        & $[-5.00, +3.00]$  & 1.0000          & $+87.9$ $[-47.0, +228.4]$ \\
+  & F vs.\ D & 0 / 6 & 34 / 60 & $-$6.00        & $[-11.00, -2.00]$ & \textbf{0.0312} & $+1621.2$ $[+1313.7, +1928.3]$ \\
+\midrule
+\multirow{5}{*}{Qwen3.8-Flash}
+  & D vs.\ A & 7 / 0 & 47 / 46 & \textbf{+7.00} & $[+2.00, +12.00]$ & \textbf{0.0156} & $+763.5$ $[+563.1, +977.1]$ \\
+  & B vs.\ A & 9 / 0 & 47 / 44 & \textbf{+9.00} & $[+4.00, +15.00]$ & \textbf{0.0039} & $+1220.8$ $[+936.2, +1512.3]$ \\
+  & \textbf{D vs.\ B} & 2 / 4 & 52 / 42 & $-$2.00 & $[-7.00, +3.00]$ & 0.6875 & \textbf{$-$457.2} $[-622.4, -304.6]$ \\
+  & F vs.\ E & 2 / 1 & 52 / 45 & +1.00          & $[-2.00, +5.00]$  & 1.0000          & $+241.7$ $[+101.6, +391.8]$ \\
+  & F vs.\ D & 3 / 3 & 51 / 43 & 0.00           & $[-5.00, +5.00]$  & 1.0000          & $+1286.0$ $[+993.9, +1591.9]$ \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\begin{figure*}[width=\textwidth,pos=tb]
+    \centering
+    \includegraphics[width=0.95\textwidth]{figs/fig2_controlled_d_vs_b.pdf}
+    \caption{Per-class token difference ($D - B$) grouped by paired held-out private-test outcomes on ClassEval-TDD ($N=100$ per model; horizontal bar = category median). Local 7B: $+5.0$~pp (5W/0L, $p=0.0625$), $-24.45\%$ total ($-39.35\%$ repair-phase) tokens; Cloud Qwen3.8-Flash: $-2.0$~pp (2W/4L, $p=0.6875$), $-19.50\%$ total ($-37.46\%$ repair-phase) tokens. Both B and D exhibit 0 observed private regressions relative to Group~A.}
+    \label{fig:d_vs_b}
+\end{figure*}
+
+Tables~\ref{tbl:controlled_tdd}--\ref{tbl:controlled_paired} and Fig.~\ref{fig:d_vs_b} report the controlled held-out results on ClassEval-TDD, focusing on the primary \textbf{D vs.\ B} paired comparison:
+\begin{enumerate}[(1)]
+\item \textbf{Consistent token reductions across both models, with higher repair-phase savings.} Relative to whole-class repair (B), method-first AST repair (D) cuts total tokens by \textbf{24.45\%} on local Qwen2.5-Coder-7B ($-$613.8 tokens/class, 95\% CI $[-773.2, -458.1]$) and \textbf{19.50\%} on cloud Qwen3.8-Flash ($-$457.2 tokens/class, 95\% CI $[-622.4, -304.6]$). Excluding the shared Group~A draft isolates the incremental repair-phase savings ($1 - (D-A)/(B-A)$): \textbf{39.35\%} on local 7B (94.6k vs.\ 156.0k repair tokens; $-$41.5\% repair completion tokens) and \textbf{37.46\%} on cloud Qwen3.8-Flash (76.4k vs.\ 122.1k; $-$25.2\% repair completion tokens). Note that total token savings do not translate one-to-one into monetary API cost reductions because input and output tokens are priced differently.
+\item \textbf{Correctness differences vary by model and retain statistical uncertainty.} On local 7B, Group~D reaches 40/100 (+9.00~pp vs.\ A, $p=0.0039$) versus 35/100 for B (+4.00~pp vs.\ A, $p=0.1250$), yielding \textbf{5 wins and 0 losses} for D over B (+5.00~pp, percentile bootstrap 95\% CI $[+1.00, +10.00]$, exact two-sided McNemar $p=0.0625$). The slight divergence between the percentile bootstrap CI excluding zero and the exact McNemar $p=0.0625$ is expected with 5 one-sided discordant pairs ($2 \times 0.5^5 = 0.0625$). On cloud Qwen3.8-Flash, Group~D reaches 54/100 (+7.00~pp vs.\ A, $p=0.0156$) versus 56/100 for B (+9.00~pp vs.\ A, $p=0.0039$), giving 2 wins and 4 losses for D vs.\ B ($-$2.00~pp, 95\% CI $[-7.00, +3.00]$, $p=0.6875$). This wide CI leaves uncertainty rather than proving equivalence or non-inferiority.
+\item \textbf{Regression audit and soft-threshold overshoot accounting.} Relative to Group~A, neither B nor D caused any observed private-test regression (0/31 locally, 0/47 in the cloud). Specifically, 4 local and 7 cloud drafts passed private tests in A while failing public tests and thus entered repair; accepted code edits occurred on 1 local and 6 cloud tasks in B, D, and E (4 cloud in F), causing 0 regressions in B/D/F and 1 each in E (\texttt{ClassEval\_49} locally, \texttt{ClassEval\_77} in the cloud). Because B and D both achieved 0 regressions, this sample does not establish that D is safer than B, and D's 4 cloud losses vs.\ B reflect missed fixes rather than regressions from A. Regarding the 3,600-token pre-call threshold, final-call overshoots occurred on 5/62 (B, median +322, max +1,365), 4/62 (D, med +280, max +575), 45/62 (E, med +820, max +2,165), and 54/62 (F, med +700, max +2,509; 19 pre-call stops) local failing tasks, and on 11/47 (B, med +715, max +1,472), 2/47 (D, med +1,144, max +1,435), 28/47 (E, med +1,021, max +2,056), and 39/47 (F, med +904, max +1,777; 23 stops) cloud failing tasks.
+\item \textbf{Exhaustive stratified mechanism analysis (Table~\ref{tbl:stratified}).} Partitioning all 62 local and 47 cloud A-public-failing tasks into four exhaustive strata---$|F|=1$, $|F|=2$ (local-eligible), $|F|\ge 3$ (rule-based whole-class fallback), and unmapped failures (4 \texttt{syntax\_import} + 2 \texttt{timeout} locally; 4 \texttt{syntax\_import} in the cloud)---clarifies the exploratory pattern. On single-method failures ($|F|=1$, $n=21$), D matches B on cloud (8/21 vs.\ 8/21) at \textbf{49.0\% lower mean repair cost} (1,082 vs.\ 2,121 tok) and passes 9 vs.\ 7 locally at \textbf{56.8\% lower repair cost}. On $|F|=2$, D stays in local mode on 100\% of tasks (saving 53.1\%--60.2\% repair tokens), gaining +3 classes locally (4 vs.\ 1) while losing 0--2 on cloud (5 vs.\ 7). On $|F|\ge 3$, D triggers whole-class fallback on 14/15 local and 8/8 cloud tasks, matching B's 0 passes at similar cost.
+\item \textbf{Offline C vs.\ D first-target diagnostic.} Enabling callee-first ordering $C(m)$ changes the \emph{first} selected target on only \textbf{1/41 (2.44\%)} local (\texttt{ClassEval\_71}) and \textbf{1/35 (2.86\%)} cloud (\texttt{ClassEval\_65}) local-eligible drafts, because only 5 eligible drafts per model contained direct call edges inside $F$. While this offline check shows first-target divergence is rare, it does not decompose final accuracy attribution across rounds without executing Rule~C end-to-end. Meanwhile, 66.1\% (41/62) and 61.7\% (29/47) of failing drafts involve upstream \texttt{self.*} state writers ($E_s$).
+\end{enumerate}
+
+\begin{table*}[width=\textwidth,pos=tb]
+\caption{Exploratory exhaustive stratification of all A-public-failed tasks on ClassEval-TDD (62 local, 47 cloud; D vs.\ B).}
+\label{tbl:stratified}
+\setlength{\tabcolsep}{3.2pt}
+\renewcommand{\arraystretch}{0.91}
+\resizebox{\tblwidth}{!}{%
+\begin{tabular}{@{}llccccccccc@{}}
+\toprule
+\textbf{Model} & \textbf{Failure Stratum} & \textbf{$n$} & \textbf{A Priv.} & \textbf{D / B Priv.} & \textbf{D-only / B-only / BothP / BothF} & \textbf{$\Delta$ (pp) [95\% CI]} & \textbf{Mean Rep.\ Tok.\ (D / B)} & \textbf{Rep.\ Save} & \textbf{D Fallback} \\
+\midrule
+\multirow{4}{*}{\shortstack[l]{Qwen2.5-Coder-7B\\(Local, $N_{\mathrm{fail}}=62$)}}
+  & $|F|=1$ (local-eligible)       & 21 & 3 & 9 / 7 & 2 / 0 / 7 / 12 & +9.52 $[0.0, +23.8]$  & 956 / 2,211  & +56.8\% & 0/21 \\
+  & $|F|=2$ (local-eligible)       & 20 & 1 & 4 / 1 & 3 / 0 / 1 / 16 & +15.00 $[0.0, +30.0]$ & 1,061 / 2,665 & +60.2\% & 0/20 \\
+  & $|F|\ge 3$ (fallback rule)     & 15 & 0 & 0 / 0 & 0 / 0 / 0 / 15 & 0.00 $[0.0, 0.0]$     & 2,957 / 3,098 & +4.6\%  & 14/15 \\
+  & Unmapped (4 syntax, 2 timeout) & 6  & 0 & 0 / 0 & 0 / 0 / 0 / 6  & 0.00 $[0.0, 0.0]$     & 1,492 / 1,630 & +8.5\%  & 4/6 \\
+\midrule
+\multirow{4}{*}{\shortstack[l]{Qwen3.8-Flash\\(Cloud, $N_{\mathrm{fail}}=47$)}}
+  & $|F|=1$ (local-eligible)       & 21 & 2 & 8 / 8 & 2 / 2 / 6 / 11 & 0.00 $[-19.0, +19.0]$ & 1,082 / 2,121 & +49.0\% & 0/21 \\
+  & $|F|=2$ (local-eligible)       & 14 & 5 & 5 / 7 & 0 / 2 / 5 / 7  & $-$14.29 $[-35.7, 0.0]$ & 1,331 / 2,838 & +53.1\% & 0/14 \\
+  & $|F|\ge 3$ (fallback rule)     & 8  & 0 & 0 / 0 & 0 / 0 / 0 / 8  & 0.00 $[0.0, 0.0]$     & 3,208 / 3,390 & +5.4\%  & 8/8 \\
+  & Unmapped (4 syntax/import)     & 4  & 0 & 1 / 1 & 0 / 0 / 1 / 3  & 0.00 $[0.0, 0.0]$     & 2,333 / 2,669 & +12.6\% & 4/4 \\
+\bottomrule
+\end{tabular}}
+\par\vspace{2pt}
+{\scriptsize\noindent\parbox{\tblwidth}{A Priv.\ counts drafts already passing private tests despite failing public tests (so D/B Priv.\ includes preserved passes plus newly repaired classes). Offline C vs.\ D first-target divergence: 1/41 (2.44\%) locally, 1/35 (2.86\%) on cloud; upstream $E_s$ state writers appear in 41/62 (66.1\%) and 29/47 (61.7\%) failing drafts.}}
+\end{table*}
+
+\subsection{RQ2: Controlled Representation Study (Text Plan vs.\ Dual SysML)}\label{sec:rq2}
+
+Tables~\ref{tbl:controlled_tdd}--\ref{tbl:controlled_paired} also evaluate whether upfront behavioral representations outperform direct repair under identical drafts and the shared 3,600-token repair budget. Neither free-form natural-language plans (Group~E) nor state-write-aware dual SysML diagrams with guard alignment (Group~F) surpassed direct repair on held-out private tests:
+\begin{itemize}
+\item On local 7B, Group~F reaches 34/100 (351.7k tokens) and Group~E reaches 35/100 (342.9k tokens), both trailing Group~D (40/100, 189.6k tokens; D beats F by +6.00~pp, 6 wins / 0 losses, $p=0.0312$).
+\item On cloud Qwen3.8-Flash, Group~F reaches 54/100 (317.4k tokens) and Group~E reaches 53/100 (293.2k tokens), matching Group~D (54/100) at $1.68\times$ the token cost and trailing Group~B (56/100).
+\item \textbf{Regression behavior and budget crowding:} One notable nuance emerges across both models (200 total tasks): structured SysML diagrams (Group~F) maintained \textbf{0/78 private regressions} (matching B and D), whereas free-form text plans (Group~E) introduced private regressions on both models (1/31 on \texttt{ClassEval\_49} locally; 1/47 on \texttt{ClassEval\_77} in the cloud). However, generating dual SysML diagrams consumed $\sim$1,500--2,000 tokens upfront, triggering early budget stops after a single repair round on many tasks (lowering average repair rounds in Group~F to 0.57 on cloud and 0.97 locally). Thus, under tight token budgets, investing tokens in direct AST method-level repair is substantially more effective than upfront diagram generation.
+\end{itemize}
+
+\subsection{RQ3: Workflow-Level Cost--Accuracy Across 2,000 Paired Runs}\label{sec:rq3}
+
+\begin{figure*}[width=\textwidth,pos=tb]
+    \centering
+    \includegraphics[width=0.94\textwidth]{figs/fig3_cross_model_pareto.pdf}
+    \caption{Workflow-level pass rate and relative token consumption across 500 tasks per model (2,000 paired runs). Panel~(a) reports equal-weight macro-average pass rate across the three benchmarks; panel~(b) reports aggregate total and output token ratios relative to Direct (local 7B output ratio covers ClassEval + ClassEval-TDD, $n=200$).}
+    \label{fig:cross_model}
+\end{figure*}
+
+\begin{table*}[width=\textwidth,pos=tb]
+\caption{Study 2: Paired cross-model cascaded evaluation across four LLMs and three public benchmarks (2,000 task evaluations).}
+\label{tbl:pareto_all4}
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{0.91}
+\resizebox{\tblwidth}{!}{%
+\begin{tabular}{@{}lllcccccccc@{}}
+\toprule
+\textbf{Model} & \textbf{Benchmark (Test Access)} & \textbf{$N$} & \textbf{Direct (R1)} & \textbf{Cascaded (Final)} & \textbf{$\Delta$ (pp)} & \textbf{Dir.\ Tok.} & \textbf{Casc.\ Tok.} & \textbf{Save} & \textbf{Rnd.} & \textbf{$p$} \\
+\midrule
+\multirow{4}{*}{\shortstack[l]{Qwen2.5-Coder-7B\\(Local, Ollama)}}
+  & ClassEval (same suite)      & 100 & 32.00\% (32) & \textbf{39.00\%} (39) & +7.00  & 107,723 & \textbf{107,262} & \textbf{+0.43\%} & 1.33 & 0.0654 \\
+  & ClassEval-TDD (held-out$^\dagger$) & 100 & 32.00\% (32) & \textbf{38.00\%} (38) & +6.00  & 109,859 & 113,191 & $-$3.03\% & 1.29 & 0.0703 \\
+  & ClassEval-Pro (same suite)  & 300 & 22.33\% (67) & \textbf{26.67\%} (80) & +4.33  & 659,365 & \textbf{616,238} & \textbf{+6.54\%} & 1.48 & 0.0533 \\
+  & \textit{Macro / Total}      & 500 & 28.78\% & \textbf{34.56\%} & \textbf{+5.78} & 876,947 & \textbf{836,691} & \textbf{+4.59\%} & 1.41 & -- \\
+\midrule
+\multirow{4}{*}{\shortstack[l]{Qwen3.8-Flash\\(Cloud)}}
+  & ClassEval (same suite)      & 100 & 44.00\% (44) & \textbf{51.00\%} (51) & +7.00  & 170,597 & \textbf{126,356} & \textbf{+25.93\%} & 1.45 & 0.1892 \\
+  & ClassEval-TDD (same suite)  & 100 & 43.00\% (43) & \textbf{58.00\%} (58) & +15.00 & 187,286 & \textbf{128,580} & \textbf{+31.35\%} & 1.37 & \textbf{0.0003} \\
+  & ClassEval-Pro (same suite)  & 300 & 52.33\% (157) & \textbf{62.33\%} (187) & +10.00 & 856,300 & \textbf{774,026} & \textbf{+9.61\%} & 1.59 & \textbf{0.0001} \\
+  & \textit{Macro / Total}      & 500 & 46.44\% & \textbf{57.11\%} & \textbf{+10.67} & 1,214,183 & \textbf{1,028,962} & \textbf{+15.25\%} & 1.52 & -- \\
+\midrule
+\multirow{4}{*}{\shortstack[l]{DeepSeek-V4.1-Flash\\(Cloud)}}
+  & ClassEval (same suite)      & 100 & 52.00\% (52) & \textbf{59.00\%} (59) & +7.00  & 107,621 & 111,267 & $-$3.39\% & 1.49 & 0.1185 \\
+  & ClassEval-TDD (same suite)  & 100 & 54.00\% (54) & \textbf{64.00\%} (64) & +10.00 & 109,940 & 113,679 & $-$3.40\% & 1.34 & \textbf{0.0213} \\
+  & ClassEval-Pro (same suite)  & 300 & 60.00\% (180) & \textbf{68.33\%} (205) & +8.33  & 709,450 & \textbf{679,386} & \textbf{+4.24\%} & 1.53 & \textbf{0.0013} \\
+  & \textit{Macro / Total}      & 500 & 55.33\% & \textbf{63.78\%} & \textbf{+8.44} & 927,011 & \textbf{904,332} & \textbf{+2.45\%} & 1.48 & -- \\
+\midrule
+\multirow{4}{*}{\shortstack[l]{Kimi K2.5\\(Cloud)}}
+  & ClassEval (same suite)      & 100 & 41.00\% (41) & \textbf{54.00\%} (54) & +13.00 & 144,939 & \textbf{119,775} & \textbf{+17.36\%} & 1.56 & \textbf{0.0072} \\
+  & ClassEval-TDD (same suite)  & 100 & 45.00\% (45) & \textbf{57.00\%} (57) & +12.00 & 156,196 & \textbf{117,348} & \textbf{+24.87\%} & 1.42 & \textbf{0.0169} \\
+  & ClassEval-Pro (same suite)  & 300 & 54.67\% (164) & \textbf{61.67\%} (185) & +7.00  & 698,768 & \textbf{676,248} & \textbf{+3.22\%} & 1.60 & \textbf{0.0186} \\
+  & \textit{Macro / Total}      & 500 & 46.89\% & \textbf{57.56\%} & \textbf{+10.67} & 999,903 & \textbf{913,371} & \textbf{+8.65\%} & 1.56 & -- \\
+\bottomrule
+\end{tabular}}
+\par\vspace{2pt}
+{\scriptsize\noindent\parbox{\tblwidth}{Workflow-level comparison (Direct uses original prompt; Cascaded uses Compact R1 + Gate~2 + AST repair). Bold marks strict improvements or $p<0.05$ (exact McNemar). $^\dagger$Local Qwen2.5-Coder-7B on ClassEval-TDD repairs on public tests and scores on held-out private tests (public passes: 41 vs.\ 47).}}
+\end{table*}
+
+\begin{figure*}[width=\textwidth,pos=tb]
+    \centering
+    \includegraphics[width=0.94\textwidth]{figs/fig4_routes_tokens.pdf}
+    \caption{Cascaded execution routes and cloud token composition across 2,000 paired runs. Panel~(a) classifies each task by its highest (terminal) repair tier reached; panel~(b) decomposes token consumption for the three cloud models only.}
+    \label{fig:routes_tokens}
+\end{figure*}
+
+Table~\ref{tbl:pareto_all4} and Figs.~\ref{fig:cross_model}--\ref{fig:routes_tokens} evaluate the complete cascaded workflow against single-pass Direct generation across 2,000 paired tasks. Across all four models, macro-average final class pass rate rises by +5.78~pp (local 7B), +10.67~pp (Qwen3.8-Flash), +8.44~pp (DeepSeek-V4.1-Flash), and +10.67~pp (Kimi K2.5), while aggregate 500-task tokens remain strictly below Direct on every model ($-$4.59\%, $-$15.25\%, $-$2.45\%, and $-$8.65\%; joint improvement in 9/12 individual settings). Output-token savings amplify commercial API reductions: Qwen3.8-Flash cuts output tokens by 29.20\% (591.3k $\to$ 418.6k) and 500-task cost by 22.7\% (CNY~2.09 $\to$ CNY~1.62); Kimi K2.5 cuts output tokens by 16.15\% and cost by 13.5\% (CNY~11.10 $\to$ CNY~9.60).
+
+Route decomposition (Fig.~\ref{fig:routes_tokens}) shows why cost stays bounded: 63.0\%--69.8\% of tasks terminate in Round~1, automatically adapting to model strength (cloud models achieve 48.0\%--54.2\% first-attempt pass and prune 12.2\%--15.8\% low-ROI failures; local 7B passes 27.4\% and prunes 42.4\%). Across the 1,500 cloud evaluations, Round~2 accounts for 166 newly passing classes, of which 165 (99.4\% of Round-2 recoveries) occur on the local AST path and 1 on whole-class fallback, keeping average rounds to 1.41--1.56.
+
+\subsection{RQ4: Strategy Trade-Offs and External Baselines}\label{sec:rq4}
+
+\begin{figure}[pos=tbp]
+    \centering
+    \includegraphics[width=0.96\linewidth]{figs/fig5_ablation_frontier.pdf}
+    \caption{Strategy trade-off frontier on ClassEval (Qwen3.8-Flash, $N=100$). The solid curve connects executed non-dominated runs only; the hollow diamond marks the post-hoc R1--R2 truncation estimate.}
+    \label{fig:frontier}
+\end{figure}
+
+\begin{table*}[width=\textwidth,pos=tb]
+\caption{Study 3: Strategy trade-offs on ClassEval with Qwen3.8-Flash ($N=100$, same-suite evaluation).}
+\label{tbl:abl_cascaded}
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{0.91}
+\resizebox{\tblwidth}{!}{%
+\begin{tabular}{@{}lccccccccc@{}}
+\toprule
+\textbf{Strategy Variant} & \textbf{Final Pass} & \textbf{$\Delta$ Dir.} & \textbf{Total Tok.} & \textbf{Save Dir.} & \textbf{$\Delta$ Light} & \textbf{Out.\ Tok.} & \textbf{Rnd.} & \textbf{Eff.} & \textbf{Cost (CNY)} \\
+\midrule
+Direct (First-Attempt) & 44.00\% & -- & 170,597 & 0.00\% & +35.01\% & 99,460 & 1.00 & 25.79 & 0.325 \\
+\textbf{Cascaded (Default Light)} & \textbf{51.00\%} & \textbf{+7.00} & \textbf{126,356} & \textbf{+25.93\%} & \textbf{0.00\%} & \textbf{46,190} & 1.45 & \textbf{40.36} & \textbf{0.189} \\
+R1--R2 Truncation (Post-hoc Est.$^\dagger$) & 51.00\% & +7.00 & 123,735 & +27.47\% & $-$2.07\% & 45,478 & 1.40 & 41.22 & 0.185 \\
+w/o Gate~2 Early-Stop & 52.00\% & +8.00 & 142,945 & +16.21\% & +13.13\% & 52,156 & 1.72 & 36.38 & 0.213 \\
+w/o Method-Level AST (Whole-Class) & 54.00\% & +10.00 & 165,211 & +3.16\% & +30.75\% & 61,579 & 1.35 & 32.69 & 0.249 \\
+w/o Compaction (Raw R1 + 6k Cap) & 55.00\% & +11.00 & 205,207 & $-$20.29\% & +62.40\% & 114,084 & 1.50 & 26.80 & 0.381 \\
+\midrule
+Tier-2 w/o SysML (R3 Coord.) & 54.00\% & +10.00 & 143,483 & +15.89\% & +13.55\% & 50,765 & 1.47 & 37.64 & 0.211 \\
+\textbf{Tier-2 Full (Dynamic SysML)} & \textbf{55.00\%} & \textbf{+11.00} & \textbf{162,430} & \textbf{+4.79\%} & +28.55\% & \textbf{54,441} & 1.52 & 33.86 & \textbf{0.233} \\
+\bottomrule
+\end{tabular}}
+\par\vspace{2pt}
+{\scriptsize\noindent\parbox{\tblwidth}{Eff.\ = passing classes per 100k tokens; Cost uses Bailian pricing (CNY~0.80/M input, CNY~2.70/M output). Variants altering prompt/output caps represent multi-factor strategy trade-offs. $^\dagger$Estimated post-hoc by truncating the default trajectory after Round~2.}}
+\end{table*}
+
+Table~\ref{tbl:abl_cascaded} and Fig.~\ref{fig:frontier} quantify workflow-level strategy trade-offs on ClassEval (Qwen3.8-Flash). Because removing compaction simultaneously restores the raw prompt and 6,144-token output cap, and disabling local AST alters prompt scope and output caps, we interpret these rows as holistic strategy trade-offs: removing compaction raises total tokens by +62.40\% (exceeding Direct by 20.29\%) for +4~pp; switching to whole-class repair adds +30.75\% tokens for +3~pp; and disabling Gate~2 adds +13.13\% tokens for +1~pp. Decoupling the Round-3 reserve ($B_{\mathrm{esc}}=1{,}600$) with coordinated repair yields 55.00\% with SysML (4/17 Round-3 recoveries) vs.\ 54.00\% without SysML (2/14 recoveries), though on two independent runs only 12 classes entered Round~3 in common. For external context on the same ClassEval benchmark (archived Qwen3.8-Flash snapshot, Direct 43/100), single-pass Chain-of-Thought~\citep{cot} and Self-Planning~\citep{plan} both drop to 40/100, whereas unconstrained 6-round Reflexion~\citep{reflex} reaches 65/100 at multi-round whole-class cost.
+
+% ============================================================
+\section{Discussion and Threats to Validity}\label{sec:discussion}
+% ============================================================
+
+\subsection{Positive vs.\ Boundary Case Analysis}\label{sec:disc_cases}
+
+Comparing concrete winning and losing tasks from Study~1 clarifies when method-level repair helps:
+\begin{itemize}
+\item \textbf{Positive cases (\texttt{ClassEval\_54} \texttt{MahjongConnect}, local 7B; \texttt{ClassEval\_21} \texttt{Classroom}, cloud):} When failures are localized to one or two methods (e.g., \texttt{has\_path} BFS logic or \texttt{check\_course\_conflict} boundary comparison), AST method splicing restricts the LLM's attention to a compact 20--40 line function. On local 7B, all five D-over-B wins (\texttt{ClassEval\_19}, \texttt{25}, \texttt{54}, \texttt{62}, \texttt{98}) succeeded at 34\%--54\% lower token cost than Group~B, because rewriting a 120-line class from scratch frequently degraded unrelated logic or failed to fix the target bug within two rounds.
+\item \textbf{Boundary cases (\texttt{ClassEval\_73} \texttt{RPGCharacter} and \texttt{ClassEval\_43} \texttt{HRManagementSystem}, cloud):} On \texttt{ClassEval\_73}, \texttt{heal()} and \texttt{gain\_exp()} jointly depend on level-up HP caps; Group~B resolved both coherently in a single whole-class edit (4,009 tokens), whereas Group~D patched each method sequentially (2,568 tokens) and missed their interaction on private tests. Notably, on \texttt{ClassEval\_43}, both Group~B and Group~F (state-aware dual SysML) passed private tests while Group~D and Group~E failed---illustrating that cross-method state defects are the exact regime where coordinated whole-class scope (or dedicated behavioral modeling when budgets are unconstrained) can add value.
+\end{itemize}
+
+\subsection{Practical Implications and Role of SysML}\label{sec:disc_impl}
+
+Our results suggest calibrated engineering guidance rather than universal defaults: (1)~when token cost is a primary constraint, method-first AST repair consistently lowers repair-phase tokens (by roughly 37\%--39\% across both tested models) without introducing observed class-level regressions relative to initial drafts; (2)~for single-method failures, method-first AST splicing is a low-cost first step before escalating; when two or more coupled methods fail on stronger models, whole-class revision may better coordinate shared state; and (3)~invoking upfront natural-language plans or dual SysML diagrams under tight soft budgets frequently crowds out repair turns without improving held-out pass rates. Validating SysML's human-facing benefits---visualizability, auditability, and design-level review---requires dedicated human-centered or unconstrained-budget studies.
+
+\subsection{Threats to Validity}\label{sec:threats}
+
+\paragraph{Internal and construct validity.}
+In Study~1, Groups~D and B jointly vary edit granularity, prompt context, per-call output cap ($C_{\mathrm{local}}=520$ vs.\ $C_{\mathrm{full}}=2{,}048$), and fallback behavior; hence our findings represent a paired strategy comparison rather than single-factor causal isolation of edit granularity alone. Furthermore, $B_{\mathrm{ctrl}}=3{,}600$ operates as a pre-call continuation threshold rather than a hard ceiling, permitting final-call overshoots (especially in E and F). In Study~2, 11 of 12 model--benchmark settings reuse the evaluation suite for repair feedback, which cannot be interpreted as unseen-test generalization; Study~1 resolves this threat via physical public/private separation and SHA-256 draft verification. Also, ClassEval-TDD is a cleaned derivative of ClassEval rather than an independent task source.
+
+\paragraph{External and conclusion validity.}
+Study~1 evaluates 100 Python classes across two models, so differences between local Qwen2.5-Coder-7B and cloud Qwen3.8-Flash cannot be generalized to all small or cloud models without broader replication. Extending AST dependency graphs and surgical splicing to multi-file repositories and statically typed languages (Java, C++, TypeScript) via tree-sitter remains future work. Because $N=100$ provides limited power for small pass-rate differences (e.g., 54\% vs.\ 56\%, $p=0.6875$; 40\% vs.\ 35\%, $p=0.0625$), we report exact McNemar $p$-values, percentile paired bootstrap 95\% CIs, and win/loss counts without claiming equivalence or universal dominance.
+
+% ============================================================
+\section{Conclusion}\label{sec:conclusion}
+% ============================================================
+
+We presented a paired empirical study of method-first AST repair versus whole-class revision for LLM-based class generation under strict public-repair / private-scoring isolation. Across both local Qwen2.5-Coder-7B and cloud Qwen3.8-Flash, method-first repair with fixed-rule fallback substantially reduces total and repair-phase token consumption with zero observed private-test regressions relative to shared initial drafts, while accuracy differences vary across models and failure scopes (especially when multiple coupled methods fail). Offline diagnostics further show that call-graph target ordering rarely alters first-target selection, whereas upstream shared-state writers appear in most failing drafts, and upfront text plans or dual SysML diagrams add token cost without improving held-out pass rates under tight soft budgets. Future work will isolate single-factor prompt/cap effects, incorporate shared-state write tracing into target localization, and evaluate repository-level multilingual AST splicing.
+
+% ============================================================
+% Mandatory IST Declarations & Credits
+% ============================================================
+\printcredits
+
+\section*{Declaration of competing interest}
+The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
+
+\section*{Funding}
+This research did not receive any specific grant from funding agencies in the public, commercial, or not-for-profit sectors.
+
+\section*{Data and code availability}
+In accordance with journal data sharing guidelines, the complete replication package is archived in an anonymous reviewer-accessible repository at \url{https://anonymous.4open.science/r/selective-class-repair} (to be minted with a permanent Zenodo DOI upon acceptance). The archive provides separated Stage-1 repair (\texttt{run\_controlled\_tdd.py}) and Stage-2 private-scoring (\texttt{score\_controlled\_tdd.py}) entry points, per-class anonymized task logs (frozen \texttt{draft\_sha256}, final code, per-round input/output tokens, budget stop flags, routes, and public/private outcomes), exact model snapshots and inference configurations, and all statistical and figure-generation scripts. Third-party benchmarks (ClassEval, ClassEval-TDD, and ClassEval-Pro) are not redistributed in the archive; instead, we provide exact upstream repository versions, download instructions, and SHA-256 checksums to verify benchmark provenance.
+
+\section*{Declaration of generative AI and AI-assisted technologies in the manuscript preparation process}
+Experimental language models evaluated as subjects of this study (\texttt{qwen2.5-coder:7b}, \texttt{qwen3.8-flash}, \texttt{deepseek-v4.1-flash}, and \texttt{kimi-k2.5}) are documented in Section~\ref{sec:protocols}. During manuscript preparation, the authors used generative AI tools for language polishing, LaTeX formatting checks, and drafting programmatic Matplotlib visualization scripts (which read directly from our experimental CSV/JSON logs). After using these tools, the authors reviewed, verified, and edited all text, tables, statistical computations, and figures, and take full responsibility for the content of the published article.
+
+% ============================================================
+% References
+% ============================================================
+\bibliographystyle{cas-model2-names}
+{\small\bibliography{ist_refs}}
+
+\end{document}

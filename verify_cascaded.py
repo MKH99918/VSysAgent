@@ -1,4 +1,4 @@
-"""Check the JSS Cascaded results offline using only numeric and categorical data."""
+"""Check the IST Cascaded results offline using only numeric and categorical data."""
 from pathlib import Path
 import csv
 from collections import defaultdict

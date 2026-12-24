@@ -1,0 +1,6 @@
+tag,group,N,public_passed,private_passed,private_pct,repair_success_on_A_fail,regression_on_A_pass,pub_pass_priv_fail,total_tokens,tokens_per_private_pass,avg_repair_rounds,fallbacks,truncations
+local,A,100,38,31,31.0,0/69,0/31,11,95026,3065.4,0.0,0,0
+local,B,100,43,35,35.0,4/69,0/31,11,250992,7171.2,1.15,0,0
+local,D,100,45,40,40.0,9/69,0/31,11,189617,4740.4,1.14,35,0
+local,E,100,42,35,35.0,5/69,1/31,11,342944,9798.4,1.15,0,0
+local,F,100,42,34,34.0,3/69,0/31,11,351732,10345.1,0.97,0,1

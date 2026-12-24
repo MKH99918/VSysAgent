@@ -537,11 +537,12 @@ def select_target_method(
     methods: Dict[str, ast.FunctionDef],
     graph: Optional[dict] = None,
     deprioritize: Optional[Set[str]] = None,
+    use_call_order: bool = True,
 ) -> Optional[str]:
     """
     Pick the highest-leverage failing method for AST-level local repair.
-    Uses AST call-graph callee-first ordering: if failing method A calls failing
-    method B, repair callee B first so a single root-cause fix resolves both.
+    When use_call_order=True, uses AST call-graph callee-first ordering: if failing
+    method A calls failing method B, repair callee B first so one root-cause fix resolves both.
     """
     mf = diag.get("method_failures", {})
     failing_set = {m for m in mf if m in methods}
@@ -555,15 +556,16 @@ def select_target_method(
 
     # Count how many other failing methods call each failing candidate (callee priority)
     callee_score: Dict[str, int] = {m: 0 for m in failing_set}
-    for m in failing_set:
-        for called in graph.get(m, {}).get("call", []):
-            if called in callee_score:
-                callee_score[called] += 1
+    if use_call_order:
+        for m in failing_set:
+            for called in graph.get(m, {}).get("call", []):
+                if called in callee_score:
+                    callee_score[called] += 1
 
     def sort_key(m: str):
         return (
             1 if m in deprioritize else 0,     # Try untried failing methods before retrying stalled ones
-            -callee_score[m],                  # Callee (root cause) before caller
+            -callee_score[m],                  # Callee (root cause) before caller (0 when disabled)
             -len(mf.get(m, [])),               # More distinct failures first
             m,
         )

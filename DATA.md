@@ -46,7 +46,7 @@ robust score with k = 3.5 estimated separately from each batch of specifications
 Feature weights appear in COMPLEXITY_WEIGHTS in generate_feedback.py.
 
 Pass rates count a class only if its suite passed. Macro averages give equal
-weight to datasets. All differences are computed before rounding. JSS Table 7 (reports/table5.csv)
+weight to datasets. All differences are computed before rounding. Archived Full ablations (reports/table5.csv)
 uses variant minus full. The first two columns of reports/paired.csv identify
 the full and comparison settings. The four following counts partition all
 paired tasks. Exact two-sided McNemar p-values use the discordant pairs and
@@ -74,6 +74,15 @@ cost are available. The Direct pass indicators are reused from data/outcomes.csv
 The aggregate cost comes from reports/pareto_local_all3.csv. No per-task
 costs have been imputed. This export excludes prompts, source solutions,
 test suites, generated programs, tracebacks and provider response bodies.
+
+## Controlled ClassEval-TDD study (IST Study 1)
+
+`run_controlled_tdd.py` (Stage 1: public-test-only draft generation, offline C vs. D target-divergence diagnostics, and repair arms B, D, E, and F) and `score_controlled_tdd.py` (Stage 2: independent one-shot private-test scoring with `draft_sha256` parity verification) are separated to prevent private-test leakage. Summary and paired statistical tables (exact two-sided McNemar *p*-values and 10,000-resample paired percentile bootstrap 95% CIs) are exported to:
+
+- `reports/controlled_tdd_local_summary.csv` and `reports/controlled_tdd_local_paired.csv` (local `qwen2.5-coder:7b`)
+- `reports/controlled_tdd_qwen38_summary.csv` and `reports/controlled_tdd_qwen38_paired.csv` (cloud `qwen3.8-flash`)
+
+Raw per-class JSON outputs in `runs/controlled_tdd/` may contain benchmark test code and model responses and are excluded from Git tracking via `.gitignore`.
 
 SHA256SUMS lists the release files using their archived bytes. Line-ending
 conversion can change a checksum. The manifest input hashes refer to the

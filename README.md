@@ -1,15 +1,20 @@
-# VSysAgent: Cost-Effective Adaptive Multi-Agent Class-Level Code Generation via V-Model Design and Cascaded Repair
+# When Does Method-Level Repair Help? Selective Repair for LLM-Based Class Generation
 
-Research software and experimental data for a manuscript prepared for the *Journal of Systems and Software* (JSS).
+Research software and experimental data for a manuscript prepared for *Information and Software Technology* (IST, Elsevier).
 
 Baokun Hu, Kehao Mao, Ruixing Lin, Dibin Zhou, Zhihua Li, Guanyu Lu and Zewen Li<br>
 School of Information Science and Technology, Hangzhou Normal University, China<br>
 Correspondence: Baokun Hu (Bourne@hznu.edu.cn)
 
-VSysAgent generates Python classes and uses test feedback to guide repairs.
-**Full** uses complexity-based routing and up to six coding rounds.
-**Cascaded** starts with a compact prompt, then uses failure locality and a token
-budget to decide whether to stop, edit a method or attempt broader repair.
+This repository implements a two-stage selective repair workflow for LLM-based
+class-level code generation. Stage 1 generates a compact shared draft (`Group A`),
+cleans unittest diagnostics, builds an AST call and shared-attribute dependency
+graph, applies surgical method-level AST splicing with fixed-rule whole-class
+fallback (`Group D`), and enforces a monotonic public-test guard. Stage 2
+(`score_controlled_tdd.py`) verifies `draft_sha256` parity and scores frozen
+candidates once on held-out private tests. The repository also retains archived
+workflow-level **Cascaded** evaluations across four LLMs and three public
+benchmarks.
 
 ## Verify the archived results offline
 
@@ -30,21 +35,32 @@ run records plus 500 ablation records. These counts include repeated uses of the
 same tasks. The local ClassEval-Pro Direct run has only an aggregate token count
 (659,365). The verification script reads that value from the archived summary.
 
-| JSS manuscript | Repository files | Scope |
+| IST manuscript | Repository files | Scope |
 |---|---|---|
-| Table 1 | `generate_feedback.py`, `settings.ini` | Complexity features and routing |
-| Table 2 | `settings.ini`, `cascaded_engine.py` | Cascaded policy parameters |
-| Table 3 | [table2.csv](reports/table2.csv) | Cloud Full and Direct |
-| Table 4 | [table3.csv](reports/table3.csv), [paired.csv](reports/paired.csv) | ClassEval baselines. The Cascaded comparison uses Table 6 |
-| Table 5 | [table4.csv](reports/table4.csv), [local_tdd.csv](reports/local_tdd.csv) | Local Full and Direct |
-| Table 6 | [pareto_master_4models.csv](reports/pareto_master_4models.csv) | Pass counts, token totals and paired tests |
-| Table 7 | [table5.csv](reports/table5.csv) | Full ablations |
-| Table 8 | [ablation_ch4_qwen38_classeval.csv](reports/ablation_ch4_qwen38_classeval.csv) | Cascaded variants and Tier-2 runs |
+| Table 1 | `cascaded_engine.py`, `run_controlled_tdd.py`, `settings.ini` | Fixed pipeline parameters and soft budget threshold |
+| Table 2 | [controlled_tdd_local_summary.csv](reports/controlled_tdd_local_summary.csv), [controlled_tdd_qwen38_summary.csv](reports/controlled_tdd_qwen38_summary.csv) | Study 1: Held-out private-test outcomes (A/B/D/E/F) |
+| Table 3 | [controlled_tdd_local_paired.csv](reports/controlled_tdd_local_paired.csv), [controlled_tdd_qwen38_paired.csv](reports/controlled_tdd_qwen38_paired.csv) | Study 1: Paired bootstrap 95% CIs and exact McNemar tests |
+| Table 4 | `run_controlled_tdd.py`, `score_controlled_tdd.py` | Study 1: Exhaustive failing-method strata and C vs. D divergence |
+| Table 5 | [pareto_master_4models.csv](reports/pareto_master_4models.csv) | Study 2: 2,000 paired cascaded runs (4 LLMs x 3 benchmarks) |
+| Table 6 | [ablation_ch4_qwen38_classeval.csv](reports/ablation_ch4_qwen38_classeval.csv) | Study 3: Strategy trade-offs on ClassEval (Qwen3.8-Flash) |
+| Legacy archive | [table2.csv](reports/table2.csv)--[table5.csv](reports/table5.csv), [paired.csv](reports/paired.csv), [local_tdd.csv](reports/local_tdd.csv) | Retained offline verification archive |
 
 The filenames and manifest IDs preserve the original experiment numbering.
 See [DATA.md](DATA.md) for field definitions, test access and source datasets.
 
-## Cascaded versus single-pass generation
+## Controlled ClassEval-TDD study (Study 1, held-out private tests)
+
+| Model | A (Draft) | B (Whole-Class) | D (Method-First AST) | E (Text Plan) | F (Dual SysML) | D vs. B Tokens |
+|---|---:|---:|---:|---:|---:|---:|
+| Qwen2.5-Coder-7B (Local) | 31% (95.0k) | 35% (251.0k) | **40% (189.6k)** | 35% (342.9k) | 34% (351.7k) | **-24.45% (-39.35% repair)** |
+| Qwen3.8-Flash (Cloud) | 47% (112.4k) | 56% (234.5k) | **54% (188.8k)** | 53% (293.2k) | 54% (317.4k) | **-19.50% (-37.46% repair)** |
+
+All arms start from identical SHA-256-verified Group A drafts, use only public tests
+during repair under a 3,600-token pre-call continuation threshold (max 2 repair rounds),
+and are scored once on unseen private method and class tests. Neither B nor D caused
+any observed private regression relative to A (E had 1 regression on each model).
+
+## Cascaded versus single-pass generation (Study 2)
 
 | Model | Direct | Cascaded | Change (pp) | Total token reduction |
 |---|---:|---:|---:|---:|
@@ -113,6 +129,20 @@ sets up Ollama and the local scoring protocol. run_classeval_baselines.py
 and run_ablation.py implement the additional comparisons. The three prompt
 templates are in prompts/. Model requests are sequential.
 
+## Controlled ClassEval-TDD runs (Stage 1 / Stage 2 separated)
+
+```bash
+# Stage 1 (public tests only; zero private-test access)
+python run_controlled_tdd.py --model qwen38 --stage draft
+python run_controlled_tdd.py --model qwen38 --stage diagnose
+python run_controlled_tdd.py --model qwen38 --stage repair --groups B,D,E,F
+
+# Stage 2 (verify draft_sha256 parity and score frozen code once on private tests)
+python score_controlled_tdd.py --model qwen38
+```
+
+Use `--model local` for local Ollama (`qwen2.5-coder:7b`).
+
 ## Cascaded runs
 
 After preparing the benchmark files, run these commands in a fresh, isolated
@@ -161,21 +191,24 @@ previews encode the diagram source into a request URL for
 ```text
 .
 ├── app.py                        # Streamlit interactive UI and experiment dashboard
-├── cascaded_engine.py            # Cascaded repair engine (AST slicing, budgets, escalation)
-├── generate_feedback.py          # SysML/UML diagram generation and complexity routing
+├── cascaded_engine.py            # Selective AST repair engine (dependency graph, splicing, guard)
+├── run_controlled_tdd.py         # Stage 1 controlled ClassEval-TDD runner (public tests only)
+├── score_controlled_tdd.py       # Stage 2 independent private-test scorer (draft_sha256 verified)
+├── generate_feedback.py          # SysML/UML diagram generation and helper utilities
 ├── utils.py                      # OpenAI-compatible client, config and completion helpers
 ├── execution_env.py              # Minimal subprocess environment helper
 ├── settings.ini                  # Default evaluation, routing and cascaded parameters
 ├── prompts/                      # SysML activity, state machine and code prompt templates
-├── reproduce.py                  # Offline rebuild of Full/Direct CSV reports
+├── reproduce.py                  # Offline rebuild of legacy archived CSV reports
 ├── verify_cascaded.py            # Offline verification of Cascaded and ablation reports
 ├── analyze_pareto.py             # Pareto summary report generator
 ├── experiment.py                 # Manifest-driven experiment launcher
 ├── run_classeval*.py             # ClassEval, ClassEval-TDD, ClassEval-Pro and baseline runners
 ├── run_local.py                  # Local Ollama runner and TDD scoring protocol
-├── run_ablation.py               # Full workflow ablation runner
+├── run_ablation.py               # Legacy workflow ablation runner
 ├── run_cascaded_ablation.py      # Cascaded ablation runner
 ├── test_isolation.py             # Offline credential and environment isolation tests
+├── paper_ist/                    # IST manuscript source, bibliography, and SVG/PDF figure generator
 ├── data/                         # Archived outcomes (outcomes.csv, cascaded_outcomes.csv) & manifest.json
 ├── reports/                      # CSV summary tables referenced in the manuscript and UI
 ├── requirements.txt              # Core inference client dependency
