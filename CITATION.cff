@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: "Please cite this replication package and the accompanying IST manuscript."
 type: software
-title: "When Does Method-Level Repair Help? A Controlled Study of Selective Repair for LLM-Based Class Generation"
+title: "Method-First or Whole-Class Repair? An Empirical Study of LLM-Generated Classes"
 license: MIT
 authors:
   - family-names: Hu

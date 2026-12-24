@@ -1,4 +1,4 @@
-# When Does Method-Level Repair Help? Selective Repair for LLM-Based Class Generation
+# Method-First or Whole-Class Repair? An Empirical Study of LLM-Generated Classes
 
 Research software and experimental data for a manuscript prepared for *Information and Software Technology* (IST, Elsevier).
 

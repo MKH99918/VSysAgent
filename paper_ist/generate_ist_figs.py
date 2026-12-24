@@ -2,8 +2,8 @@
 """
 Generate all publication-grade vector figures (SVG + PDF + PNG previews)
 for the IST manuscript:
-  "When Does Method-Level Repair Help? A Controlled Study of Selective Repair
-   for LLM-Based Class Generation"
+  "Method-First or Whole-Class Repair? An Empirical Study of
+   LLM-Generated Classes"
 
 Outputs:
   - PDFs -> c:/Users/Administrator/Desktop/vsys/paper_ist/figs/*.pdf
