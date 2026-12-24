@@ -182,17 +182,17 @@ def make_fig1_arch():
     # Mini code card inside Task Spec (illustrative excerpt adapted from ClassEval_21)
     rbox(2.6, 57.6, 19.0, 16.8, fc="white", ec="#94A3B8", lw=0.95, r=0.9, z=2)
     spec_lines = [
-        ("class Classroom: # excerpt", BLUE_DARK, True),
+        ("class Classroom:", BLUE_DARK, True),
         (" def add_course(self, c):", SLATE, True),
-        ("  if check_course_conflict(c):", MUTED, False),
+        ("  if self.check_course_conflict(c):", MUTED, False),
         ("   self.courses.append(c)", MUTED, False),
-        (" def check_course_conflict:", SLATE, True),
+        (" def check_course_conflict(self,c):", SLATE, True),
         ("  # overlap: s1<=e2, s2<=e1", MUTED, False),
-        (" def remove_course(self,c):", SLATE, True),
+        (" def remove_course(self, c):", SLATE, True),
     ]
     for i, (ln, col, bld) in enumerate(spec_lines):
-        ax.text(3.1, 72.7 - i * 2.15, ln, ha="left", va="center",
-                family="monospace", fontsize=5.6, fontweight="bold" if bld else "normal",
+        ax.text(3.0, 72.7 - i * 2.15, ln, ha="left", va="center",
+                family="monospace", fontsize=4.4, fontweight="bold" if bld else "normal",
                 color=col, zorder=4)
 
     # Public Test Suite T_pub pill
@@ -219,15 +219,15 @@ def make_fig1_arch():
     draft_lines = [
         ("class Classroom:", BLUE_DARK, True),
         (" def add_course(self, c):", SLATE, True),
-        ("  if check_course_conflict(c):", MUTED, False),
+        ("  if self.check_course_conflict(c):", MUTED, False),
         ("   self.courses.append(c)", MUTED, False),
-        (" def check_course_conflict:", SLATE, True),
-        ("  if s1<e2 and s2<e1: ret False", RED, True),
-        ("  # Bug: strict < misses =", RED, False),
+        (" def check_course_conflict(self,c):", SLATE, True),
+        ("  # strict < misses boundary =", RED, False),
+        ("  if s1<e2 and s2<e1: return False", RED, True),
     ]
     for i, (ln, col, bld) in enumerate(draft_lines):
-        ax.text(3.1, 32.1 - i * 2.02, ln, ha="left", va="center",
-                family="monospace", fontsize=5.45, fontweight="bold" if bld else "normal",
+        ax.text(3.0, 32.1 - i * 2.02, ln, ha="left", va="center",
+                family="monospace", fontsize=4.4, fontweight="bold" if bld else "normal",
                 color=col, zorder=4)
 
     # Yellow highlight callouts
@@ -381,9 +381,9 @@ def make_fig1_arch():
             fontsize=5.65, color=MUTED, zorder=5)
 
     rbox(29.8, 15.8, 15.2, 7.6, fc="white", ec=PURPLE, lw=1.1, r=0.8, z=4)
-    ax.text(37.4, 21.8, "Whole-Class Fallback", ha="center", va="center",
-            fontsize=6.35, fontweight="bold", color=PURPLE, zorder=5)
-    ax.text(37.4, 18.4, "D fallback (|F|>2/syntax)\nSeparate Arms (Study 1):\nB (Whole) | E (Plan) | F (SysML)",
+    ax.text(37.4, 21.8, "Fallback (within Arm D)", ha="center", va="center",
+            fontsize=6.1, fontweight="bold", color=PURPLE, zorder=5)
+    ax.text(37.4, 18.4, "If |F|>2 or AST/loc fails:\nWhole-class (C_full=2,048)\nParallel arms: B | E | F",
             ha="center", va="center", fontsize=5.35, color=MUTED, zorder=5)
 
     rbox(29.8, 9.2, 15.2, 5.2, fc=RED_BG, ec=RED, lw=1.0, r=0.8, z=4)
@@ -414,14 +414,14 @@ def make_fig1_arch():
             family="monospace", fontsize=5.35, color=GREEN_DARK, zorder=5)
 
     rbox(53.1, 16.8, 27.8, 8.6, fc=BLUE_BG, ec=BLUE, lw=1.35, r=0.7, z=4)
-    ax.text(53.8, 24.0, " def check_course_conflict(self,c): # SPLICED", ha="left", va="center",
-            family="monospace", fontsize=5.2, fontweight="bold", color=BLUE_DARK, zorder=5)
+    ax.text(53.8, 24.0, " def check_course_conflict(self, c): # SPLICED", ha="left", va="center",
+            family="monospace", fontsize=4.95, fontweight="bold", color=BLUE_DARK, zorder=5)
     ax.text(53.8, 21.7, "  for x in self.courses:", ha="left", va="center",
-            family="monospace", fontsize=5.45, color=SLATE, zorder=5)
+            family="monospace", fontsize=5.35, color=SLATE, zorder=5)
     ax.text(53.8, 19.6, "   if s1<=e2 and s2<=e1: return False", ha="left", va="center",
-            family="monospace", fontsize=5.45, fontweight="bold", color=GREEN_DARK, zorder=5)
+            family="monospace", fontsize=5.3, fontweight="bold", color=GREEN_DARK, zorder=5)
     ax.text(53.8, 17.7, "  return True  # Cap B_loc = 520 tok", ha="left", va="center",
-            family="monospace", fontsize=5.35, color=MUTED, zorder=5)
+            family="monospace", fontsize=5.25, color=MUTED, zorder=5)
 
     rbox(53.1, 11.8, 27.8, 4.0, fc=GREEN_BG, ec=GREEN_BD, lw=0.85, r=0.6, z=4)
     ax.text(53.8, 13.8, " def remove_course(self,c): ... # untouched", ha="left", va="center",
@@ -449,8 +449,8 @@ def make_fig1_arch():
     ax.text(90.0, 28.1, "test_conflict ..... PASS", ha="left", va="center",
             family="monospace", fontsize=5.65, fontweight="bold", color=GREEN_DARK, zorder=5)
 
-    diamond(101.2, 22.6, 9.2, 3.6, "Pass & No Reg.\n(P_new >= P_old)?",
-            fc="white", ec=SLATE, tc=SLATE, fs=5.95, z=5)
+    diamond(101.2, 22.6, 9.4, 3.6, "P_old ⊆ P_new\n& Progress?",
+            fc="white", ec=SLATE, tc=SLATE, fs=6.1, z=5)
 
     rbox(90.1, 14.0, 22.2, 3.4, fc=GREEN_BG, ec=GREEN, lw=1.15, r=0.8, z=5)
     ax.text(101.2, 15.7, "Pass / Cap -> Freeze C_final", ha="center", va="center",
@@ -506,8 +506,8 @@ def make_fig1_arch():
 
     # 4. Module 2 -> Module 3 (Scope Routing along clean channel y=41.5 -> drops at x=31.0 LEFT of Module 3 title pill!)
     ortho_arrow([(122.05, 49.4), (122.05, 41.5), (31.0, 41.5), (31.0, 35.0)], col=PURPLE, lw=1.5)
-    label_pill(96.5, 41.5, "Scoped Target m* + AST Graph (D)  /  Whole-Class Fallback (B, E, F)",
-               ec=PURPLE, fc=PURPLE_BG, tc=PURPLE, fs=6.4)
+    label_pill(95.5, 41.5, "Arm D Routing: Local AST (|F|<=2) / Whole-Class Fallback  [Parallel Study 1: B, E, F]",
+               ec=PURPLE, fc=PURPLE_BG, tc=PURPLE, fs=6.0)
 
     # 5. Module 1 (Early Stop Pass/Timeout) -> Stage 2 Freeze
     ortho_arrow([(62.05, 49.4), (62.05, 43.5), (144.3, 43.5), (144.3, 21.8), (140.0, 21.8)],
@@ -781,63 +781,65 @@ def make_fig4_routes_tokens():
 # =============================================================================
 def make_fig5_ablation_frontier():
     rows = list(csv.DictReader(open(ROOT / "reports/ablation_ch4_qwen38_classeval.csv", encoding="utf-8")))
-    fig, ax = plt.subplots(figsize=(6.8, 4.45))
+    fig, ax = plt.subplots(figsize=(7.6, 4.25))
 
     direct_tok = float(rows[0]["total_tokens"]) / 1000.0
     direct_pass = float(rows[0]["pass_pct"])
 
-    ax.axvspan(105, direct_tok, ymin=(direct_pass - 40.0) / (61.5 - 40.0), ymax=1.0,
+    ax.axvspan(108, direct_tok, ymin=(direct_pass - 41.0) / (59.0 - 41.0), ymax=1.0,
                color="#D4EFEA", alpha=0.45, zorder=0)
-    ax.text(108, 60.6, "Strict Pareto Dominance Region\n(Higher Final Pass Rate & Fewer Tokens than Direct)",
-            fontsize=8.0, fontweight="bold", color="#146356", va="top")
+    ax.text(110.2, 58.1, "Strict Pareto Dominance\n(Higher Pass & Fewer Tokens)",
+            fontsize=8.2, fontweight="bold", color="#146356", va="top")
 
-    ax.axvline(direct_tok, color=C_GRAY, linestyle="--", linewidth=1.1, zorder=1)
-    ax.axhline(direct_pass, color=C_GRAY, linestyle="--", linewidth=1.1, zorder=1)
+    ax.axvline(direct_tok, color=C_GRAY, linestyle="--", linewidth=1.2, zorder=1)
+    ax.axhline(direct_pass, color=C_GRAY, linestyle="--", linewidth=1.2, zorder=1)
 
-    styles = {
-        "Direct (no_sysml)":           ("s", C_GRAY,   76, (  8, -16)),
-        "Cascaded (Full)":             ("*", C_BLUE,  195, ( -6, -34)),
-        "w/o Dynamic SysML (R1-R2)":   ("D", C_TEAL,   68, (-36,  22)),
-        "w/o Gate 2 Early-Stop":       ("o", C_AMBER,  72, ( -4, -30)),
-        "w/o Method-Level AST":        ("^", C_PURPLE, 76, ( 16, -28)),
-        "w/o Compaction":              ("v", C_RED,    76, (-46, -28)),
-        "Tier-2 w/o SysML":            ("P", "#1F8A70", 90, (-86,  16)),
-        "Tier-2 Full (Dynamic SysML)": ("*", "#0B4F6C", 235, ( 6,  16)),
-    }
-    # Actual executed runs only on the solid non-dominated frontier
-    frontier_names = ["Cascaded (Full)", "Tier-2 w/o SysML", "Tier-2 Full (Dynamic SysML)"]
+    # Numbered markers for high legibility at print size (zero tiny labels!)
+    ordered = [
+        ("Cascaded (Full)",             "1", C_BLUE,    "o",  (  0, -17), "1. Cascaded Light (51%, 126.4k)"),
+        ("w/o Dynamic SysML (R1-R2)",   "2", C_TEAL,    "D",  ( -2,  14), "2. R1-R2 Trunc. Est. (51%, 123.7k)*"),
+        ("w/o Gate 2 Early-Stop",       "3", C_AMBER,   "o",  (  0, -17), "3. w/o Gate 2 Early-Stop (52%, 142.9k)"),
+        ("Tier-2 w/o SysML",            "4", "#1F8A70", "s",  (  0,  14), "4. Tier-2 w/o SysML (54%, 143.5k)"),
+        ("Tier-2 Full (Dynamic SysML)", "5", "#0B4F6C", "*",  (  0,  15), "5. Tier-2 Dynamic SysML (55%, 162.4k)"),
+        ("w/o Method-Level AST",        "6", C_PURPLE,  "^",  (  8, -14), "6. w/o Method-Level AST (54%, 165.2k)"),
+        ("Direct (no_sysml)",           "7", C_GRAY,    "s",  ( 10,  -4), "7. Direct Baseline (44%, 170.6k)"),
+        ("w/o Compaction",              "8", C_RED,     "v",  (  0, -17), "8. w/o Compaction (55%, 205.2k)"),
+    ]
     by_name = {r["variant"]: r for r in rows}
+
+    # Solid non-dominated frontier connects executed runs only
+    frontier_names = ["Cascaded (Full)", "Tier-2 w/o SysML", "Tier-2 Full (Dynamic SysML)"]
     fx = [float(by_name[nm]["total_tokens"]) / 1000.0 for nm in frontier_names]
     fy = [float(by_name[nm]["pass_pct"]) for nm in frontier_names]
-    ax.plot(fx, fy, color=C_BLUE, linestyle="-", linewidth=1.8, alpha=0.75, zorder=2, label="Executed Non-Dominated Frontier")
+    ax.plot(fx, fy, color=C_BLUE, linestyle="-", linewidth=2.0, alpha=0.8, zorder=2,
+            label="Executed Non-Dominated Frontier")
 
-    for r in rows:
-        nm = r["variant"]
-        tx, ty, eff = float(r["total_tokens"]) / 1000.0, float(r["pass_pct"]), float(r["pass_per_100k_tok"])
-        mk, col, sz, (dx, dy) = styles[nm]
+    handles = []
+    for nm, num, col, mk, (dx, dy), legend_txt in ordered:
+        r = by_name[nm]
+        tx, ty = float(r["total_tokens"]) / 1000.0, float(r["pass_pct"])
         if nm == "w/o Dynamic SysML (R1-R2)":
-            ax.scatter(tx, ty, marker=mk, facecolors="white", edgecolors=col, s=sz, linewidth=1.8, zorder=4,
-                       label="Post-hoc Truncation Est. (Hollow)")
-            short = "R1-R2 Truncation (Est.)"
+            h = ax.scatter(tx, ty, marker=mk, facecolors="white", edgecolors=col,
+                           s=115, linewidth=2.0, zorder=4, label=legend_txt)
         else:
-            ax.scatter(tx, ty, marker=mk, color=col, s=sz, edgecolor="white", linewidth=0.9, zorder=4)
-            short = (nm.replace(" (no_sysml)", "")
-                       .replace("Cascaded (Full)", "Cascaded (Light)")
-                       .replace("Tier-2 Full (Dynamic SysML)", "Tier-2 SysML"))
-        lbl = f"{short}\n({ty:.0f}%, {tx:.1f}k)"
-        ap = dict(arrowstyle="-", color="#95A5A6", lw=0.75) if abs(dx) > 10 or abs(dy) > 12 else None
-        is_key = ("Full" in nm or "Tier-2" in nm)
-        ax.annotate(lbl, (tx, ty), xytext=(dx, dy), textcoords="offset points",
-                    fontsize=7.6, fontweight=("bold" if is_key else "normal"),
-                    color=col if is_key else "#2C3E50", arrowprops=ap,
-                    bbox=dict(boxstyle="round,pad=0.14", fc="white", ec="none", alpha=0.82))
+            sz = 230 if mk == "*" else 115
+            h = ax.scatter(tx, ty, marker=mk, color=col, s=sz,
+                           edgecolor="white", linewidth=1.0, zorder=4, label=legend_txt)
+        ax.annotate(num, (tx, ty), xytext=(dx, dy), textcoords="offset points",
+                    ha="center", va="center", fontsize=8.8, fontweight="bold", color=col,
+                    bbox=dict(boxstyle="circle,pad=0.18", fc="white", ec=col, lw=0.9, alpha=0.95),
+                    zorder=5)
+        handles.append(h)
 
-    ax.set_xlabel("Total Token Consumption on ClassEval (Thousands)")
-    ax.set_ylabel("Final Class Pass Rate (%)")
-    ax.set_title("Strategy Trade-Off Frontier on ClassEval (Qwen3.8-Flash)")
-    ax.set_xlim(105, 224); ax.set_ylim(40, 61.5)
+    ax.set_xlabel("Total Token Consumption on ClassEval (Thousands)", fontsize=9.8)
+    ax.set_ylabel("Final Class Pass Rate (%)", fontsize=9.8)
+    ax.set_title("Strategy Trade-Off Frontier on ClassEval (Qwen3.8-Flash, N=100)", fontsize=10.6, fontweight="bold")
+    ax.set_xlim(108, 218); ax.set_ylim(41, 59)
+    ax.tick_params(labelsize=8.8)
     ax.grid(True, linestyle=":", alpha=0.4)
-    ax.legend(loc="lower right", frameon=True, facecolor="white", framealpha=0.92, fontsize=7.6)
+    ax.legend(loc="center left", bbox_to_anchor=(1.02, 0.5), frameon=True,
+              facecolor="white", edgecolor="#CBD5E1", fontsize=8.2, labelspacing=0.65,
+              title="Strategy Variants (*Post-hoc Est.)", title_fontsize=8.3)
     fig.tight_layout()
     save_all(fig, "fig5_ablation_frontier")
 
